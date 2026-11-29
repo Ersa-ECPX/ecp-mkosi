@@ -1,0 +1,74 @@
+# Xiaomi Redmi 5 (rosy): A-only, no `super`; the partition table is not rewritten. Sizes are from `fastboot getvar all` (2026-11-29).
+# Booted on hardware 2026-11-29 (GNOME Shell, Initial Setup, home screen; slow). See devices/README.md.
+schema = 1
+name = "Xiaomi Redmi 5"
+codename = "xiaomi-rosy"
+status = "planned"
+arch = "arm64"
+
+[software]
+variant = "gnome-mobile"
+platforms = ["qcom", "qcom-msm8953"]   # general to specific
+
+[kernel]
+source = "mainline"
+package = "kernel-msm8953"
+
+[boot]
+method = "lk2nd"                 # second stage in `boot`; reads extlinux.conf from bootfs_name
+initrd = "first-stage"           # busybox + firststage/init, then the real system (devices/README.md)
+first_stage_busybox = "/usr/bin/busybox-static"
+first_stage_applets = ["sh", "mount", "umount", "grep", "cat", "sleep", "mkdir", "dmesg", "switch_root", "ls", "echo"]
+splash = false                   # the splash of systemd's initrd; the first stage has none, the real system has Plymouth
+# enforcing=0 until the data volume is labelled at image build time; Charon adds the verity table and ecp.data=
+cmdline = ["ro", "quiet", "loglevel=3", "panic=10", "security=selinux", "selinux=1", "console=tty0", "splash", "rootfstype=erofs", "enforcing=0"]
+dtb = "qcom/sdm450-xiaomi-rosy.dtb"      # from the kernel package
+second_stage_package = "lk2nd-msm8953"   # flashed to `boot`, not installed in the image
+header_version = 0
+slotted_boot = false
+ram_window_bytes = 52428800      # lk2nd's boot memory (lk2nd/boot/rules.mk): kernel + device tree + initramfs must fit
+dtb_budget_bytes = 2097152       # room reserved for the device tree in lk2nd's boot window
+partition_bytes = 67108864       # `boot`: only lk2nd goes there
+files_max_bytes = 0              # not measured
+
+[layout]
+kind = "android-partitions"
+verity = true
+mode = "single"                  # no in-system update: reflash with fastboot
+image_max_bytes = 3221225472     # the size of `system`
+
+[storage.partitions]
+root_name = "system"
+root_bytes = 3221225472
+verity_name = "cust"             # hash tree, about 24 MiB
+verity_bytes = 536870912
+bootfs_name = "cache"            # lk2nd reads only ext2 (lib/fs/ext2)
+bootfs_bytes = 536870912
+bootfs_fs = "ext2"
+data_name = "userdata"
+data_bytes = 25966919168         # 0x60bbfbe00, the 32 GB model
+data_min_bytes = 4294967296      # chosen for the testbed
+boot_name = "boot"
+
+[build]
+container_platform = "linux/arm64"   # run under qemu-user on an x86-64 host
+rpm_arch = "aarch64"
+
+[security]
+tpm = "none"                     # none | ftpm-tee | discrete
+
+[delivery]
+method = "fastboot-bundle"
+
+[test]
+suites = ["first-stage"]
+
+[validated]
+boot = true
+display = true
+input = true
+network = false
+storage = false
+suspend = false
+recovery = false
+interrupted_update = false

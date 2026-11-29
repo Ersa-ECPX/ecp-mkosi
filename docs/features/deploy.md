@@ -30,7 +30,7 @@ as confirmation). Language and time zone are written into the installed `/etc`; 
 | `ECP-DATA` | the rest | btrfs, subvolumes `var` and `home` |
 
 The smallest usable disk is about 28 GiB. Sizes and labels live in `backends/layout.py`. The recovery size there (2 GiB)
-differs from `mkosi.repart.system/05-recovery.conf` (1G): a known mismatch that makes the comparison test fail.
+differs from `devices/pc-x86-64/mkosi.repart.system/05-recovery.conf` (1G): a known mismatch that makes the comparison test fail.
 
 ## How it works
 

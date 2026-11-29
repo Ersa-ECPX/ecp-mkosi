@@ -4,14 +4,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-arch="${1:-}"
-case "$arch" in
-  x86-64|arm64) ;;
-  *) echo 'usage: scripts/build-podman x86-64|arm64' >&2; exit 2 ;;
-esac
+target="${1:-}"
+if ! resolved="$(scripts/charon resolve "$target" 2>&1)"; then
+  echo "$resolved" >&2
+  echo 'usage: scripts/build-podman DEVICE|ARCH' >&2
+  exit 2
+fi
+read -r device arch variant boot <<<"$resolved"
+mkdir -p "mkosi.packages.d/$device"
+if [[ "$device" == - ]]; then echo "no device for $arch; name one: scripts/build-podman DEVICE" >&2; exit 2; fi
+scripts/charon plan "$device" || exit 2
 command -v podman >/dev/null || { echo 'podman is required' >&2; exit 1; }
 
-scripts/prepare-build
+scripts/charon prepare "$device"
 podman build -f Containerfile.build -t localhost/ecp-mkosi:27.1 .
 
 podman run --rm --privileged --userns=host \
@@ -19,4 +24,4 @@ podman run --rm --privileged --userns=host \
   --volume "$PWD:/work:rw" --workdir /work \
   --entrypoint /usr/bin/bash localhost/ecp-mkosi:27.1 \
   -lc 'exec /opt/mkosi/bin/mkosi "$@" build' \
-  bash --architecture="$arch"
+  bash --architecture="$arch" $(scripts/charon includes "$device")

@@ -1,0 +1,4 @@
+# Packages that exist only for the arm64 architecture (the architecture name of device.toml and mkosi). None are known yet: every package in software/common and software/desktop
+# was checked against Tumbleweed's aarch64 package list (2026-11-29) and exists there, apart from the x86-only ones now in
+# software/x86-64. (python3, python3-pip, python3-solv and python3-gobject are capabilities, resolved to python313* on both.)
+schema = 1

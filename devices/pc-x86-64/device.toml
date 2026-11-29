@@ -1,0 +1,76 @@
+# Generic x86-64 PC booted through UEFI. The sizes are checked against mkosi.repart.* by `scripts/charon plan`: change both together.
+schema = 1
+name = "Generic x86-64 PC (UEFI)"
+codename = "pc-x86-64"
+# [validated] is for hardware tests; raise the status only with a test you can name.
+status = "planned"
+arch = "x86-64"
+# `scripts/build x86-64` builds this device
+default_for_arch = true
+
+[software]
+variant = "desktop"
+
+[kernel]
+source = "distribution"
+package = "kernel-default"
+
+[boot]
+# systemd-boot, one signed kernel image per root slot, boot counting
+method = "uefi"
+initrd = "systemd"
+cmdline = ["ro", "quiet", "loglevel=3", "panic=10", "security=selinux", "selinux=1", "splash", "plymouth.ignore-serial-consoles", "console=ttyS0,115200n8", "console=tty0"]
+# hardware crypto for dm-crypt in the initrd
+initrd_modules = ["/arch/x86/crypto/"]
+# Plymouth in the initrd
+splash = true
+# initial boot counter in the kernel image's name
+tries = 3
+# sign with the keys of scripts/security-dir
+secure_boot = true
+
+[layout]
+kind = "gpt-repart"
+# dm-verity per root slot; the repart files must agree. A verity-free PC image is not supported (slots are identified by root hash).
+verity = true
+mode = "ab"
+# equal to the slot until the real size is measured; not enforced by the build yet
+image_max_bytes = 8589934592
+
+[layout.repart]
+# repart directories, relative to this one; the profile picks one
+system = "mkosi.repart.system"
+installer = "mkosi.repart.installer"
+root = "mkosi.repart.root"
+
+[storage.gpt]
+# the normal layout (mkosi.repart.system), in bytes
+esp_bytes = 1073741824
+recovery_bytes = 1073741824
+root_slot_bytes = 8589934592
+verity_slot_bytes = 100663296
+# ECP-DATA is last and grows to fill the disk
+data_min_bytes = 10737418240
+
+[build]
+container_platform = "linux/amd64"
+rpm_arch = "x86_64"
+
+[security]
+tpm = "tpm2"
+
+[delivery]
+method = "disk-image"
+
+[test]
+suites = ["smoke", "uefi", "verity", "datadisk", "fallback", "secureboot", "encryption", "try"]
+
+[validated]
+boot = false
+display = false
+input = false
+network = false
+storage = false
+suspend = false
+recovery = false
+interrupted_update = false

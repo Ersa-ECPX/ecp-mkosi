@@ -1,0 +1,43 @@
+# GNOME's own shell on a phone: the touch screen, GDM and Initial Setup (the first-boot account), with no desktop extras, to fit a 3 GiB root.
+# No phone-specific shell yet (phosh is not in Tumbleweed); the on-screen keyboard is GNOME Shell's.
+schema = 1
+
+[[group]]
+name = "phone-services"
+source = "tumbleweed"
+why = "Call audio routing (callaudiod) and haptic, sound and LED feedback (feedbackd); ModemManager and the Bluetooth stack are in common"
+packages = [
+  "callaudiod",
+  "feedbackd",
+]
+
+[[group]]
+name = "gnome-session"
+source = "tumbleweed"
+why = "The GNOME session: login screen, shell, Initial Setup, Settings, keyring, portals, user directories, xwayland; the shell's own keyboard and Bluetooth settings come with them"
+packages = [
+  "gdm",
+  "gdm-branding-upstream",
+  "gnome-shell",
+  "gnome-session",
+  "gnome-initial-setup",
+  "gnome-control-center",
+  "gnome-keyring",
+  "gnome-bluetooth",
+  "xdg-desktop-portal-gnome",
+  "xdg-desktop-portal-gtk",
+  "xdg-user-dirs",
+  "xdg-utils",
+  "xwayland",
+  "ibus",
+  "geoclue2",
+]
+
+[[group]]
+name = "basic-apps"
+source = "tumbleweed"
+why = "Enough to look around on a testbed: terminal and files"
+packages = [
+  "gnome-console",
+  "nautilus",
+]

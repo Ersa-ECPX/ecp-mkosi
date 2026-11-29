@@ -1,0 +1,20 @@
+# Packages that exist only for the x86-64 architecture (checked against the Tumbleweed OSS x86_64 and aarch64 package lists on
+# 2026-11-29): CPU microcode and Intel's video acceleration driver. Hardware firmware for PC peripherals is in the PC device's list.
+schema = 1
+
+[[group]]
+name = "cpu-microcode"
+source = "tumbleweed"
+why = "Intel and AMD CPU microcode (ucode-intel is not built for aarch64)"
+packages = [
+  "ucode-intel",
+  "ucode-amd",
+]
+
+[[group]]
+name = "intel-video"
+source = "tumbleweed"
+why = "Intel VA-API driver (not built for aarch64)"
+packages = [
+  "intel-media-driver",
+]

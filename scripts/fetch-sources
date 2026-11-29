@@ -4,7 +4,6 @@
 #
 #   foundation/            the foundation, foundationd and installer sources      (github.com/Ersa-ECPX/foundation)
 #   packages/              the RPM specs and small branding package sources       (github.com/Ersa-ECPX/packages)
-#   .sources/ersa-bluetooth, .sources/dialer   the sources of the compiled packages (built at the commit each spec pins)
 #
 # Existing checkouts are left exactly as they are (they may hold your own changes) unless ECP_UPDATE=1. Run by
 # scripts/prepare-build; safe to run on its own. ECP_GIT_BASE changes where repositories are cloned from.
@@ -30,7 +29,4 @@ fetch() {   # fetch DIRECTORY REPOSITORY
 
 fetch foundation foundation
 fetch packages packages
-# The compiled packages are built from the commit pinned in their spec; a checkout you already have in ~/Dev is used
-# by scripts/build-rpms first (see there), these are the fallback.
-fetch .sources/ersa-bluetooth ersa-bluetooth
-fetch .sources/dialer Dialer
+# The sources of the compiled packages are not fetched here: scripts/build-rpms reads each spec and fetches exactly what it pins.

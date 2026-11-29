@@ -1,0 +1,286 @@
+.TH CHARON 1 "2026-11-29" "Ersa Compute Platform" "Ersa Compute Platform"
+.SH NAME
+charon \- build Ersa Compute Platform images
+.SH SYNOPSIS
+.B charon
+.I COMMAND
+[ARGUMENTS]
+.SH DESCRIPTION
+charon builds Ersa Compute Platform images. Every platform\-specific value comes from devices/DEVICE/device.toml, through providers.
+.SH COMMANDS
+.TP
+.B providers
+list the providers of every kind.
+.PP
+Prints each provider kind, the device.toml field that selects it, and the providers it knows.
+.PP
+Examples:
+.br
+.nf
+charon providers
+.fi
+.TP
+.B render
+write a device's mkosi fragments under out/config/.
+.PP
+Renders the device's mkosi settings (kernel command line, boot method, signing, sandbox, repart files) from device.toml.
+Nothing is committed: `build` renders the same files itself. Use this to inspect them.
+.PP
+Examples:
+.br
+.nf
+charon render xiaomi\-rosy
+.fi
+.br
+.nf
+charon render all
+.fi
+.TP
+.B packages
+write a device's layered package fragments under out/config/.
+.PP
+Renders the package lists in the order common, architecture, platform, variant, device. A package listed twice fails.
+.PP
+Examples:
+.br
+.nf
+charon packages xiaomi\-rosy
+.fi
+.TP
+.B wiki
+write the device pages under out/wiki/devices/.
+.PP
+Generates one wiki page per device from device.toml and its validation gates.
+.PP
+Examples:
+.br
+.nf
+charon wiki
+.fi
+.TP
+.B build
+build an image for a device.
+.PP
+Builds the image: renders the fragments, builds the compiled RPMs of the device's lists when they are missing, then runs mkosi.
+Arguments after the device go to mkosi unchanged (for example \-\-profile installer, \-\-force). With \-\-dry\-run it prints the
+command and the generated files and runs nothing.
+.RS
+.TP
+.B \-\-dry\-run
+print the mkosi command and the generated files; run nothing
+.RE
+.PP
+Examples:
+.br
+.nf
+charon build xiaomi\-rosy
+.fi
+.br
+.nf
+charon build pc\-x86\-64 \-\-profile installer
+.fi
+.br
+.nf
+charon build x86\-64 \-\-dry\-run
+.fi
+.br
+.nf
+charon build xiaomi\-rosy \-\-force
+.fi
+.TP
+.B plan
+check a device manifest and plan its layout.
+.PP
+Validates device.toml (sizes, partition fit, boot window) and prints the plan. A device that fails is not a build target.
+.RS
+.TP
+.B \-\-json
+machine\-readable output
+.RE
+.PP
+Examples:
+.br
+.nf
+charon plan xiaomi\-rosy
+.fi
+.br
+.nf
+charon plan xiaomi\-rosy \-\-json
+.fi
+.TP
+.B bundle
+create the files that make a built image boot on a device.
+.PP
+Writes the device's boot files and images from the last build (for the Redmi 5: boot.img, root.img, verity.img,
+data.simg and FLASH.txt, flashed with fastboot). \-\-debug shows messages on screen, keeps a panic on screen and adds
+ecp.debug=usb, which starts the USB serial console and network link (ssh USER@172.16.42.1).
+.RS
+.TP
+.B \-\-debug
+messages on screen, no reboot on panic, USB debug gadget (ecp.debug=usb)
+.RE
+.RS
+.TP
+.B \-\-output DIR
+where to write (default: flash/DEVICE)
+.RE
+.PP
+Examples:
+.br
+.nf
+charon bundle xiaomi\-rosy
+.fi
+.br
+.nf
+charon bundle xiaomi\-rosy \-\-debug \-\-output /tmp/rosy
+.fi
+.TP
+.B deliver
+prepare what gets an image onto a device.
+.PP
+Runs the device's delivery provider (a fastboot bundle, a disk image). It never writes to hardware: it prints how.
+.PP
+Examples:
+.br
+.nf
+charon deliver xiaomi\-rosy
+.fi
+.TP
+.B test
+run a device's QEMU test suite.
+.PP
+With no suite, lists the suites enabled for the device (test.suites in device.toml). Arguments after the suite go to it.
+\-\-list shows the suites of every device.
+.RS
+.TP
+.B \-\-list
+list the suites of every device
+.RE
+.PP
+Examples:
+.br
+.nf
+charon test \-\-list
+.fi
+.br
+.nf
+charon test pc\-x86\-64
+.fi
+.br
+.nf
+charon test pc\-x86\-64 smoke
+.fi
+.TP
+.B scaffold
+create devices/CODENAME/ for a new device.
+.PP
+Copies devices/_template/ and fills in the identity you give. With no CODENAME (or \-\-guided) it asks for each value, offering
+the providers, architectures, variants and platforms the repository has. Every other value stays at the template's placeholder:
+they come from the device (`fastboot getvar all`, the partition table), never from a default. The device stays
+status = template until `charon plan` accepts real numbers.
+.RS
+.TP
+.B \-\-guided
+ask for each value; the default when no CODENAME is given
+.RE
+.RS
+.TP
+.B \-\-name
+the device's name as people know it
+.RE
+.RS
+.TP
+.B \-\-arch
+the name of software/ARCH/ (arm64, x86\-64)
+.RE
+.RS
+.TP
+.B \-\-variant
+software variant (desktop, mobile, ...)
+.RE
+.RS
+.TP
+.B \-\-boot METHOD
+boot.method (a boot provider; see `charon providers`)
+.RE
+.RS
+.TP
+.B \-\-layout KIND
+layout.kind (a layout provider; see `charon providers`)
+.RE
+.RS
+.TP
+.B \-\-force
+overwrite an existing device.toml and packages.toml
+.RE
+.PP
+Examples:
+.br
+.nf
+charon scaffold
+.fi
+.br
+.nf
+charon scaffold xiaomi\-example \-\-name "Xiaomi Example" \-\-arch arm64 \-\-boot lk2nd \-\-layout android\-partitions
+.fi
+.TP
+.B resolve
+print DEVICE ARCH VARIANT BOOT for a device or architecture.
+.PP
+A target is a device codename, or an architecture, which means the device with default_for_arch (or ECP_DEVICE).
+.PP
+Examples:
+.br
+.nf
+charon resolve x86\-64
+.fi
+.TP
+.B prepare
+build what must exist before mkosi runs.
+.PP
+Branding, the splash and foundation packages, fetched sources and the compiled RPMs the device's lists need. `build` does this first.
+.PP
+Examples:
+.br
+.nf
+charon prepare xiaomi\-rosy
+.fi
+.TP
+.B includes
+print the package\-list \-\-include arguments of a device.
+.PP
+For scripts that run mkosi themselves. Paths are relative to /work, the repository inside the container.
+.PP
+Examples:
+.br
+.nf
+charon includes xiaomi\-rosy
+.fi
+.SH ENVIRONMENT
+.TP
+.B ECP_DEVICE
+the device `build ARCH` uses for an architecture (default: the device with default_for_arch)
+.TP
+.B ECP_WORK_DIR
+mkosi's scratch space and caches (default /tmp/ecp\-work; a build needs about 15 GiB)
+.TP
+.B ECP_NO_SUDO=1
+run mkosi as you instead of through sudo (SELinux labelling needs root)
+.TP
+.B ECP_SECURITY_DIR
+the Secure Boot and image signing keys (default: the public test keys)
+.TP
+.B ECP_REQUIRE_SB_KEY=1
+a release: refuse the test keys
+.SH FILES
+.TP
+.B devices/DEVICE/device.toml
+The device description every value comes from.
+.TP
+.B out/config/DEVICE/
+Rendered fragments (git-ignored).
+.TP
+.B flash/DEVICE/
+Output of boot\-files.
+.SH SEE ALSO
+docs/charon.md, devices/README.md

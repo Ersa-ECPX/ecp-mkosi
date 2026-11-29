@@ -14,9 +14,14 @@
 # volume's TPM slot is bound to a policy that the kernel image signs, so the TPM releases the key by itself; if it cannot (another
 # computer, a cleared TPM, an image nobody signed), systemd-cryptsetup asks for the passphrase or the recovery key.
 #
-# Overrides for the tests: ECP_EFIVARS, ECP_SYSFS, ECP_DEV, ECP_RUN (the output directory), ECP_WAIT (seconds to wait),
+# A system that does not start from a UEFI boot loader (a phone started by lk2nd) has no such variable. There the kernel command line names
+# the data volume: ecp.data=/dev/disk/by-partlabel/userdata (any path under /dev), used instead of the boot loader's record. The command
+# line of a signed kernel image is the same in every image, so this is for devices whose image is built for one piece of hardware.
+#
+# Overrides for the tests: ECP_CMDLINE, ECP_EFIVARS, ECP_SYSFS, ECP_DEV, ECP_RUN (the output directory), ECP_WAIT (seconds to wait),
 # ECP_CRYPTSETUP (the unlock tool), ECP_EXTRA (where the kernel image's extra files, such as its PCR signature, are).
 set -u
+CMDLINE=${ECP_CMDLINE:-/proc/cmdline}
 EFIVARS=${ECP_EFIVARS:-/sys/firmware/efi/efivars}
 SYSFS=${ECP_SYSFS:-/sys}
 DEV=${ECP_DEV:-/dev}
@@ -39,43 +44,60 @@ wait_for() {
     done
 }
 
-wait_for "$VARIABLE" "the boot loader did not say which partition it started from (no LoaderDevicePartUUID)"
-# the value is 4 bytes of attributes, then the UUID as UTF-16 text
-esp=$(tail -c +5 "$VARIABLE" | tr -d '\0' | tr 'A-Z' 'a-z')
-[ -n "$esp" ] || fail "LoaderDevicePartUUID is empty"
-wait_for "$DEV/disk/by-partuuid/$esp" "the partition the system started from ($esp) did not appear"
+named=""
+if [ -r "$CMDLINE" ]; then
+    for word in $(cat "$CMDLINE"); do
+        case $word in ecp.data=*) named=${word#ecp.data=} ;; esac
+    done
+fi
 
-partition=$(readlink -f "$DEV/disk/by-partuuid/$esp")
-name=${partition##*/}
-disk=$(readlink -f "$SYSFS/class/block/$name/..") || fail "cannot find the disk of $name"
-[ -d "$disk" ] || fail "cannot find the disk of $name"
+if [ -n "$named" ]; then
+    case $named in /dev/*) ;; *) fail "ecp.data=$named: the path must be under /dev" ;; esac
+    # a test directory stands in for /dev
+    target=$DEV${named#/dev}
+    wait_for "$target" "the data volume named on the kernel command line ($named) did not appear"
+    where="named by ecp.data on the kernel command line"
+else
+    wait_for "$VARIABLE" "the boot loader did not say which partition it started from (no LoaderDevicePartUUID)"
+    # the value is 4 bytes of attributes, then the UUID as UTF-16 text
+    esp=$(tail -c +5 "$VARIABLE" | tr -d '\0' | tr 'A-Z' 'a-z')
+    [ -n "$esp" ] || fail "LoaderDevicePartUUID is empty"
+    wait_for "$DEV/disk/by-partuuid/$esp" "the partition the system started from ($esp) did not appear"
 
-data="" live=""
-for entry in "$disk"/*/; do
-    [ -r "${entry}uevent" ] || continue
-    while IFS= read -r line; do
-        case $line in
-            PARTNAME=ECP-DATA) data=${entry%/}; data=${data##*/} ;;
-            PARTNAME=ECP-LIVE) live=${entry%/}; live=${live##*/} ;;
-        esac
-    done < "${entry}uevent"
-done
-volume=${data:-$live}
-[ -n "$volume" ] || fail "the disk of $name has no data volume (no partition named ECP-DATA or ECP-LIVE)"
-wait_for "$DEV/$volume" "the data volume $volume did not appear"
+    partition=$(readlink -f "$DEV/disk/by-partuuid/$esp")
+    name=${partition##*/}
+    disk=$(readlink -f "$SYSFS/class/block/$name/..") || fail "cannot find the disk of $name"
+    [ -d "$disk" ] || fail "cannot find the disk of $name"
+
+    data="" live=""
+    for entry in "$disk"/*/; do
+        [ -r "${entry}uevent" ] || continue
+        while IFS= read -r line; do
+            case $line in
+                PARTNAME=ECP-DATA) data=${entry%/}; data=${data##*/} ;;
+                PARTNAME=ECP-LIVE) live=${entry%/}; live=${live##*/} ;;
+            esac
+        done < "${entry}uevent"
+    done
+    volume=${data:-$live}
+    [ -n "$volume" ] || fail "the disk of $name has no data volume (no partition named ECP-DATA or ECP-LIVE)"
+    wait_for "$DEV/$volume" "the data volume $volume did not appear"
+    target=$DEV/$volume
+    where="on the disk of $name"
+fi
 
 # "LUKS" followed by 0xba 0xbe at the start of the partition
-if [ "$(head -c 6 "$DEV/$volume" | od -An -tx1 | tr -d ' \n')" = "4c554b53babe" ]; then
+if [ "$(head -c 6 "$target" | od -An -tx1 | tr -d ' \n')" = "4c554b53babe" ]; then
     options="tpm2-device=auto"
     for signature in "$EXTRA/tpm2-pcr-signature.json" /run/systemd/tpm2-pcr-signature.json; do
         if [ -r "$signature" ]; then options="$options,tpm2-signature=$signature"; break; fi
     done
-    echo "ecp-data-link: $DEV/$volume is encrypted; unlocking it ($options)"
-    "$CRYPTSETUP" attach "$MAPPED" "$DEV/$volume" - "$options" || fail "the encrypted data volume could not be unlocked"
+    echo "ecp-data-link: $target is encrypted; unlocking it ($options)"
+    "$CRYPTSETUP" attach "$MAPPED" "$target" - "$options" || fail "the encrypted data volume could not be unlocked"
     wait_for "$DEV/mapper/$MAPPED" "the unlocked data volume did not appear"
-    volume=mapper/$MAPPED
+    target=$DEV/mapper/$MAPPED
 fi
 
 mkdir -p "$OUT" || fail "cannot create $OUT"
-ln -sf "$DEV/$volume" "$OUT/data" || fail "cannot link the data volume"
-echo "ecp-data-link: the data volume is $DEV/$volume (on the disk of $name)"
+ln -sf "$target" "$OUT/data" || fail "cannot link the data volume"
+echo "ecp-data-link: the data volume is $target ($where)"

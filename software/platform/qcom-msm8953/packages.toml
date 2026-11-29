@@ -1,0 +1,19 @@
+# MSM8953 / SDM450 / SDM632 phones: the kernel and the audio configuration, after postmarketOS's device-qcom-msm8953.
+# lk2nd is flashed, not installed, so it is not here (device.toml: boot.second_stage_package).
+schema = 1
+
+[[group]]
+name = "kernel"
+source = "ecp"
+why = "msm8953-mainline's Linux tree built with clang for aarch64, with postmarketOS's configuration for the SoC (spec packages/kernel-msm8953)"
+packages = [
+  "kernel-msm8953",
+]
+
+[[group]]
+name = "audio-configuration"
+source = "ecp"
+why = "ALSA UCM configuration of msm8953-mainline's alsa-ucm-conf fork, which has the boards of this SoC family (for rosy: ucm2/conf.d/xiaomi-rosy); replaces the distribution's alsa-ucm-conf (spec packages/alsa-ucm-conf-msm8953)"
+packages = [
+  "alsa-ucm-conf-msm8953",
+]

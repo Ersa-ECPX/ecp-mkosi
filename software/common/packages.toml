@@ -1,0 +1,224 @@
+# Packages every Ersa Compute Platform image has, whatever the device or the shell: boot and update tools, the base system,
+# networking, audio, storage, security, diagnostics, fonts, and the foundation management tools.
+# `scripts/charon packages <device>` renders mkosi.conf.d/10-packages.conf under out/config/; edit this file.
+# A package belongs in exactly one list: common, one variant (desktop, mobile), or a device.
+schema = 1
+
+[[group]]
+name = "boot-and-update"
+source = "tumbleweed"
+why = "Early boot and the A/B update tools (systemd-sysupdate ships in systemd-experimental; systemd-repart, bootctl and systemd-bless-boot are in udev)."
+packages = [
+  "systemd",
+  "systemd-experimental",
+  "udev",
+  "systemd-boot",
+  "systemd-ukify",
+  "openSUSE-release",
+]
+
+[[group]]
+name = "system-services"
+source = "tumbleweed"
+why = "Authorization, the message bus, locales, time zones and the keyboard layouts every system needs."
+packages = [
+  "polkit",
+  "dbus-broker",
+  "glibc-locale",
+  "timezone",
+  "kbd",
+]
+
+[[group]]
+name = "certificates"
+source = "tumbleweed"
+why = "TLS trust store; ersa-var-init runs update-ca-certificates on a fresh /var, which an image without these cannot do (the arm64 image lacked them)."
+packages = [
+  "ca-certificates",
+  "ca-certificates-mozilla",
+  "p11-kit-tools",
+]
+
+[[group]]
+name = "graphics"
+source = "tumbleweed"
+why = "Mesa graphics drivers."
+packages = [
+  "Mesa-dri",
+]
+
+[[group]]
+name = "networking"
+source = "tumbleweed"
+why = "Networking, Wi-Fi, mobile broadband and the firewall."
+packages = [
+  "NetworkManager",
+  "NetworkManager-bluetooth",
+  "NetworkManager-wwan",
+  "NetworkManager-tui",
+  "wpa_supplicant",
+  "ModemManager",
+  "firewalld",
+]
+
+[[group]]
+name = "network-tools"
+source = "tumbleweed"
+why = "Network tools: ping, ip, traceroute, ethtool, curl, iw, tcpdump (dig and wget come with bind-utils/wget)."
+packages = [
+  "iputils",
+  "iproute2",
+  "traceroute",
+  "ethtool",
+  "curl",
+  "iw",
+  "tcpdump",
+]
+
+[[group]]
+name = "bluetooth"
+source = "tumbleweed"
+why = "The Bluetooth stack (BlueZ and its OBEX daemon)."
+packages = [
+  "bluez",
+  "bluez-obexd",
+]
+
+[[group]]
+name = "audio"
+source = "tumbleweed"
+why = "Audio (the Bluetooth plugin is part of pipewire-spa-plugins-0_2)."
+packages = [
+  "pipewire",
+  "pipewire-pulseaudio",
+  "pipewire-alsa",
+  "pipewire-spa-plugins-0_2",
+  "wireplumber",
+]
+
+[[group]]
+name = "storage-tools"
+source = "tumbleweed"
+why = "Disks and storage: udisks2, filesystem tools for the filesystems the system creates and reads, archives."
+packages = [
+  "udisks2",
+  "btrfsprogs",
+  "mtools",
+  "e2fsprogs",
+  "xfsprogs",
+  "dosfstools",
+  "exfatprogs",
+  "ntfs-3g",
+  "ntfsprogs",
+  "unzip",
+  "zip",
+  "7zip",
+]
+
+[[group]]
+name = "foundation"
+source = "local"
+why = "The Ersa Compute Platform management CLI, its D-Bus service and its terminal Deck (built from foundation/ by scripts/build-foundation-package)."
+packages = [
+  "foundation",
+  "foundationd",
+  "foundation-deck",
+]
+
+[[group]]
+name = "foundation-runtime"
+source = "tumbleweed"
+why = "What foundationd runs and links: the dependency solver for `foundation compat install` (bundles of packages as extensions), the tools that check repository signatures (gpg, rpmkeys; no zypper, foundationd reads the repositories itself), rpm and rpm2cpio (compat packages), sfdisk (boot slot labels), the libflatpak bindings and flatpak (applications), and python3-gobject, which the installer sysext needs because it carries only its own files. Recommended packages are not installed by default."
+packages = [
+  "python3-solv",
+  "gpg2",
+  "python3-gobject",
+  "rpm",
+  "util-linux",
+  "typelib-1_0-Flatpak-1_0",
+  "flatpak",
+]
+
+[[group]]
+name = "base-system"
+source = "tumbleweed"
+why = "Base system. SELinux is openSUSE Tumbleweed's default security module (since snapshot 20250211); container-selinux is for podman. GNOME creates the first user with `useradd -G wheel`: the group must exist, and members must be administrators with their own password (the image has no root password)."
+packages = [
+  "selinux-policy-targeted",
+  "selinux-tools",
+  "selinux-autorelabel",
+  "policycoreutils",
+  "container-selinux",
+  "shadow",
+  "sudo",
+  "system-group-wheel",
+  "sudo-policy-wheel-auth-self",
+  "bash-completion",
+  "man",
+  "less",
+  "vim",
+  "wget",
+  "rsync",
+  "openssh-clients",
+  "openssh-server",
+  "bind-utils",
+]
+
+[[group]]
+name = "encryption-and-tpm"
+source = "tumbleweed"
+why = "Disk encryption: cryptsetup shows a volume's key slots (Deck, support); the TPM libraries are loaded by systemd only when needed (without them systemd-cryptenroll says \"partial\"); libtss2-tcti-device0 talks to /dev/tpmrm0 (without it systemd-cryptenroll fails with a misleading \"AES-128-CFB missing?\"); the TPM tools read PCRs when something must be debugged."
+packages = [
+  "cryptsetup",
+  "tpm2-0-tss",
+  "libtss2-tcti-device0",
+  "libtss2-tctildr0",
+  "tpm2.0-tools",
+]
+
+[[group]]
+name = "diagnostics"
+source = "tumbleweed"
+why = "Looking at what the system is doing: ps, top, free, uptime, pgrep, pkill, vmstat, watch (procps); killall, pstree, fuser (psmisc); btop; lsof, strace."
+packages = [
+  "procps",
+  "psmisc",
+  "btop",
+  "lsof",
+  "strace",
+]
+
+[[group]]
+name = "boot-splash"
+source = "tumbleweed"
+why = "Boot splash (neutral upstream branding; the Ersa theme replaces the default)."
+packages = [
+  "plymouth",
+  "plymouth-branding-upstream",
+  "plymouth-plugin-script",
+  "plymouth-plugin-label",
+]
+
+[[group]]
+name = "boot-splash-theme"
+source = "local"
+why = "The Ersa boot splash theme (built by scripts/build-splash-package)."
+packages = [
+  "ersa-boot-splash",
+]
+
+[[group]]
+name = "fonts"
+source = "tumbleweed"
+why = "Fonts (Inter is the interface font: mkosi.extra/usr/share/glib-2.0/schemas/20_ersa-fonts.gschema.override; IBM Plex Mono is the monospace font; adwaita-fonts stays as a fallback)."
+packages = [
+  "inter-fonts",
+  "ibm-plex-mono-fonts",
+  "adwaita-fonts",
+  "dejavu-fonts",
+  "liberation-fonts",
+  "google-noto-sans-fonts",
+  "google-noto-serif-fonts",
+  "google-noto-sans-mono-fonts",
+  "google-noto-coloremoji-fonts",
+]

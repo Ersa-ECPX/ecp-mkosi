@@ -1,0 +1,104 @@
+#!/usr/bin/env -S python3 -I
+"""Boot a lk2nd device's real root image through its first stage in QEMU (emulated arm64) and check that its systemd starts.
+
+  scripts/qemu-first-stage-test CODENAME --kernel IMAGE [--timeout SECONDS]
+
+The kernel must come from the device's kernel source and config plus virtio. This tests the mechanism, not the phone's hardware.
+ECP_FIRST_STAGE_BUSYBOX_FILE supplies a static busybox when the image has none.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def fail(msg):
+    print(f"qemu-first-stage-test: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def main():
+    args = sys.argv[1:]
+    opts = {}
+    for k in ("--kernel", "--timeout"):
+        if k in args:
+            i = args.index(k); opts[k] = args[i + 1]; del args[i:i + 2]
+    if len(args) != 1 or "--kernel" not in opts:
+        fail("usage: scripts/qemu-first-stage-test CODENAME --kernel IMAGE [--timeout SECONDS]")
+    codename, kernel, timeout = args[0], Path(opts["--kernel"]).resolve(), int(opts.get("--timeout", 900))
+    m = tomllib.loads((ROOT / "devices" / codename / "device.toml").read_text())
+    parts = m["storage"]["partitions"]
+    for tool in ("qemu-system-aarch64", "sfdisk", "debugfs", "mkfs.btrfs"):
+        if not shutil.which(tool):
+            fail(f"{tool} is required")
+    with tempfile.TemporaryDirectory(prefix="ecp-qemu-") as tmp:
+        tmp = Path(tmp)
+        flash = tmp / "flash"
+        r = subprocess.run([str(ROOT / "scripts" / "charon"), "bundle", codename, "--output", str(flash)], capture_output=True, text=True)
+        print(r.stdout, end="")
+        if r.returncode != 0:
+            fail("charon bundle failed:\n" + r.stderr)
+        def cat(path):
+            return subprocess.run(["debugfs", "-R", f"cat {path}", str(flash / "boot.img")], capture_output=True).stdout
+        conf = cat("/extlinux/extlinux.conf").decode()
+        append = re.search(r"^\tappend (.*)$", conf, re.M)[1]
+        (tmp / "initrd").write_bytes(cat("/initrd"))
+        # console on the serial port, and a log that is not quiet
+        append = append.replace("console=tty0", "console=ttyAMA0").replace("quiet ", "").replace("loglevel=3", "loglevel=6")
+        # a small data volume, seeded like the real one
+        seed = tmp / "seed"
+        (seed / "var/lib/ecp/etc/upper").mkdir(parents=True); (seed / "var/lib/ecp/etc/work").mkdir(parents=True, mode=0o700); (seed / "home").mkdir()
+        data = tmp / "data.img"
+        subprocess.run(["truncate", "-s", "256M", str(data)], check=True)
+        subprocess.run(["mkfs.btrfs", "-q", "-f", "-L", "ECP-DATA", "--rootdir", str(seed), "--subvol", "rw:var", "--subvol", "rw:home", str(data)], check=True)
+        # the disk: a GPT with the device's partition names
+        images = [(parts["root_name"], flash / "root.img"), (parts["verity_name"], flash / "verity.img"), (parts["data_name"], data)]
+        MIB = 1 << 20
+        script, offset, placed = ["label: gpt"], MIB, []
+        for name, img in images:
+            size = -(-img.stat().st_size // MIB) * MIB
+            script.append(f"start={offset // 512}, size={size // 512}, name={name}")
+            placed.append((img, offset)); offset += size
+        disk = tmp / "disk.img"
+        subprocess.run(["truncate", "-s", str(offset + MIB), str(disk)], check=True)
+        subprocess.run(["sfdisk", "--quiet", str(disk)], input="\n".join(script) + "\n", text=True, check=True)
+        for img, off in placed:
+            subprocess.run(["dd", f"if={img}", f"of={disk}", "bs=4M", f"seek={off}", "oflag=seek_bytes", "conv=notrunc,sparse", "status=none"], check=True)
+        log = tmp / "serial.log"
+        cmd = ["qemu-system-aarch64", "-M", "virt", "-cpu", "cortex-a57", "-m", "3G", "-smp", "4", "-nographic", "-no-reboot",
+               "-kernel", str(kernel), "-initrd", str(tmp / "initrd"), "-append", append,
+               "-drive", f"if=none,file={disk},format=raw,id=hd0", "-device", "virtio-blk-device,drive=hd0",
+               "-serial", f"file:{log}", "-monitor", "none"]
+        print("qemu: booting", kernel.name, "with", len(append), "characters of command line")
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        start, verdict = time.time(), None
+        while time.time() - start < timeout and proc.poll() is None:
+            time.sleep(3)
+            text = log.read_text(errors="replace") if log.exists() else ""
+            if "ecp-first-stage: starting a shell" in text:
+                verdict = "FAIL: the first stage stopped (see the log)"; break
+            if "Kernel panic" in text:
+                verdict = "FAIL: kernel panic"; break
+            if re.search(r"systemd\[1\]: (Detected|Hostname set|Queued start job|Started|Reached target)", text) or re.search(r"Welcome to", text):
+                verdict = "PASS: the first stage switched into the real system and its systemd started"; time.sleep(5); break
+        proc.kill(); proc.wait()
+        text = log.read_text(errors="replace") if log.exists() else ""
+        keep = [l for l in text.splitlines() if re.search(r"ecp-first-stage|device-mapper|dm-init|verity|erofs|EROFS|btrfs|BTRFS|overlay|switch|systemd\[1\]|Kernel panic|VFS|Welcome", l)]
+        print("\n".join(keep[-60:]))
+        verdict = verdict or "FAIL: timed out without reaching the real system"
+        if not verdict.startswith("PASS"):
+            out = ROOT / "flash" / f"{codename}-qemu-serial.log"
+            out.parent.mkdir(exist_ok=True); out.write_text(text)
+            print(f"full serial log: {out}")
+        print(verdict)
+        sys.exit(0 if verdict.startswith("PASS") else 1)
+
+
+main()

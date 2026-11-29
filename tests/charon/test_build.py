@@ -1,0 +1,44 @@
+import unittest
+from pathlib import Path
+
+from charon.build import command, generated, resolve, image_version, profile_installer
+from charon.device import ROOT, Device, all_devices
+from charon.packages import layers
+
+
+class Build(unittest.TestCase):
+    def test_resolve_arch_and_override(self):
+        self.assertEqual(resolve("x86-64", environ={}).codename, "pc-x86-64")
+        self.assertEqual(resolve("arm64", environ={"ECP_DEVICE": "xiaomi-rosy"}).codename, "xiaomi-rosy")
+
+    def test_installer_and_version_arguments(self):
+        self.assertTrue(profile_installer(["--profile", "installer"]))
+        self.assertTrue(profile_installer(["-p", "installer"]))
+        self.assertEqual(image_version(["--image-version", "2.3"], ROOT), "2.3")
+        self.assertEqual(image_version(["--image-version=2.4"], ROOT), "2.4")
+
+    def test_rendered_route_contains_old_effective_settings(self):
+        for name in all_devices():
+            with self.subTest(device=name):
+                dev = Device(name)
+                files = generated(dev)
+                base = ROOT / "out/config" / name
+                cmd = command(dev, ["--profile", "root"], base, files, env={"ECP_NO_SUDO": "1"}, euid=1000)
+                includes = [Path(arg.partition("=")[2]) for arg in cmd if arg.startswith("--include=")]
+                self.assertEqual(includes[0], base)
+                self.assertEqual([p.relative_to(base).as_posix() for p in includes if "software/" in str(p) or
+                                  f"devices/{name}/mkosi.conf.d/10-packages.conf" in str(p)],
+                                 [f"{rel}/mkosi.conf.d/10-packages.conf" for rel in layers(dev)])
+                for path in includes[1:]:
+                    self.assertIn(path.relative_to(base).as_posix(), files)
+                new = files["mkosi.conf.d/00-device.conf"]
+                self.assertIn("KernelCommandLine=" + " ".join(dev.get("boot.cmdline")), new)
+                self.assertIn("SplitArtifacts=", new)
+                self.assertIn(f"SandboxTrees=%D/out/config/{name}/mkosi.sandbox", new)
+                self.assertIn(f"arch = {dev.get('build.rpm_arch')}", files["mkosi.sandbox/etc/zypp/zypp.conf"])
+                self.assertIn("RepartDirectories=%C/../mkosi.repart.root", files["mkosi.conf.d/30-repart-root.conf"])
+                self.assertTrue(any(key.startswith("mkosi.repart.root/") for key in files))
+
+
+if __name__ == "__main__":
+    unittest.main()

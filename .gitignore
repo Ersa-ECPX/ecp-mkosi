@@ -14,6 +14,7 @@ mkosi.installer.extra/
 mkosi.local.conf
 mkosi.output/
 mkosi.packages/
+mkosi.packages.d/
 mkosi.pkgcache/
 mkosi.tools/
 mkosi.tools.manifest
@@ -30,3 +31,7 @@ __pycache__/
 /build/security/release
 /mkosi.extra/etc/foundation/keys/ersa-image-test.asc
 /_site/
+flash/
+# Charon renders device configuration here.
+/out/
+/firmware-qcom-msm8953-xiaomi-rosy/

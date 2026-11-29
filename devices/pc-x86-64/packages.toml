@@ -1,0 +1,82 @@
+# What the generic x86-64 PC adds: the kernel and the firmware common PC hardware needs (CPU microcode is in software/x86-64).
+# `scripts/charon packages pc-x86-64` generates mkosi.conf.d/10-packages.conf from this file.
+schema = 1
+
+[[package]]
+name = "kernel-default"
+source = "tumbleweed"
+group = "kernel"
+why = "The standard openSUSE kernel (AGENTS.md: keep it until a measured experiment says otherwise); device.toml kernel.package"
+
+[[package]]
+name = "kernel-firmware-intel"
+source = "tumbleweed"
+group = "firmware"
+why = "Intel hardware firmware"
+
+[[package]]
+name = "kernel-firmware-i915"
+source = "tumbleweed"
+group = "firmware"
+why = "Intel graphics firmware"
+
+[[package]]
+name = "kernel-firmware-amdgpu"
+source = "tumbleweed"
+group = "firmware"
+why = "AMD graphics firmware"
+
+[[package]]
+name = "kernel-firmware-iwlwifi"
+source = "tumbleweed"
+group = "firmware"
+why = "Intel Wi-Fi firmware"
+
+[[package]]
+name = "kernel-firmware-realtek"
+source = "tumbleweed"
+group = "firmware"
+why = "Realtek hardware firmware"
+
+[[package]]
+name = "kernel-firmware-mediatek"
+source = "tumbleweed"
+group = "firmware"
+why = "MediaTek hardware firmware"
+
+[[package]]
+name = "kernel-firmware-atheros"
+source = "tumbleweed"
+group = "firmware"
+why = "Atheros hardware firmware"
+
+[[package]]
+name = "kernel-firmware-bluetooth"
+source = "tumbleweed"
+group = "firmware"
+why = "Bluetooth firmware"
+
+[[package]]
+name = "kernel-firmware-network"
+source = "tumbleweed"
+group = "firmware"
+why = "Network adapter firmware"
+
+[[package]]
+name = "kernel-firmware-sound"
+source = "tumbleweed"
+group = "firmware"
+why = "Audio firmware"
+
+# Built from Ersa-ECPX/packages by scripts/build-rpms. Only PC devices carry them; other platforms do not need them.
+[[package]]
+name = "ersa-bluetooth"
+source = "ecp"
+group = "service"
+why = "ersa-bluetoothd: BlueZ D-Bus bridge (AVRCP, HFP, PBAP, Apple ANCS notifications)"
+
+[[package]]
+name = "ersa-dialer"
+source = "ecp"
+group = "service"
+why = "Phone dialer for GNOME, a client of ersa-bluetooth"

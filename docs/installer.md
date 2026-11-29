@@ -14,7 +14,7 @@ Usage lives on the feature pages: [deploy](features/deploy.md), [graphical insta
 ## The medium
 
 The medium is an mkosi profile of the same OS (`scripts/build x86-64 --profile installer`), not a separate distribution.
-Its layout (`mkosi.repart.installer/`): ESP 512 MiB, one dm-verity EROFS root `ecp-live` (+ `ecp-live-verity`, 96 MiB)
+Its layout (`devices/pc-x86-64/mkosi.repart.installer/`): ESP 512 MiB, one dm-verity EROFS root `ecp-live` (+ `ecp-live-verity`, 96 MiB)
 that also holds the payload to install, and a 512 MiB btrfs volume `ECP-LIVE` for the live `/var`, `/home` and the
 installer sysext. The label differs from `ECP-DATA` so an installed disk is never taken for the medium.
 
@@ -39,7 +39,7 @@ A read-only variant (RAM disks) was tried and removed: it dropped to emergency m
 
 Layout: ESP 1 GiB, recovery (reserved, empty), root slots A and B 8 GiB each with 96 MiB hash partitions, `ECP-DATA` btrfs
 with `var` and `home` taking the rest. Known mismatch: `layout.py` sets recovery to 2 GiB and
-`mkosi.repart.system/05-recovery.conf` says 1G, so the test that compares them fails. No firmware boot entry is written;
+`devices/pc-x86-64/mkosi.repart.system/05-recovery.conf` says 1G, so the test that compares them fails. No firmware boot entry is written;
 firmware must use the fallback path `EFI/BOOT/BOOTX64.EFI`.
 
 ## Safety rules

@@ -1,0 +1,14 @@
+[Unit]
+Description=Ersa Compute Platform USB debug gadget
+ConditionKernelCommandLine=ecp.debug=usb
+After=local-fs.target
+Wants=sshd.service
+Before=sshd.service serial-getty@ttyGS0.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/ecp/usb-debug
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,65 @@
+# Copy to devices/<codename>/ and fill in every value from the device itself (`lpdump`, `fastboot getvar all`, the partition table);
+# none is a default. Then run `scripts/charon plan <codename>`. See devices/README.md.
+# status: template (nothing filled in) | planned (numbers from the device) | boots | target (every [validated] check passed on hardware)
+schema = 1
+name = "Device name as people know it"
+codename = "_template"
+status = "template"
+arch = "arm64"                   # the name of software/<arch>/
+
+[software]
+variant = "mobile"              # desktop | mobile
+platforms = []                  # software/platform/<name>/, general to specific, e.g. ["qcom", "qcom-msm8953"]
+
+[kernel]
+source = "mainline"             # distribution | mainline | vendor | pmos
+package = ""
+
+[boot]
+method = "android-boot-img"     # android-boot-img | lk2nd | uefi | u-boot
+initrd = "systemd"              # systemd | first-stage
+header_version = 0
+slotted_boot = true             # boot_a / boot_b exist
+dtb_budget_bytes = 0            # memory reserved for the device tree by the boot loader
+partition_bytes = 0
+
+[layout]
+kind = "android-super"          # android-super | android-partitions | gpt-repart (see devices/pc-x86-64 and devices/xiaomi-rosy)
+verity = true                   # a hash partition per root slot
+mode = "ab"                     # ab | staged | single
+image_max_bytes = 0             # the build fails above this; the slot is this size
+
+[storage.super]
+size_bytes = 0
+metadata_size = 65536
+metadata_slots = 2
+alignment = 1048576
+virtual_ab = false              # Android's own scheme; recorded, not acted on
+group = "ecp"                   # group name of our logical partitions
+keep = []                       # Android partitions that stay: [{ name = "vendor_a", size_bytes = 0 }]
+
+[storage.data]
+partition = "userdata"
+
+[build]
+container_platform = ""         # podman platform for compiled packages: linux/amd64 | linux/arm64
+rpm_arch = ""                   # x86_64 | aarch64
+
+[security]
+tpm = "none"                    # none | tpm2 | ftpm-tee | discrete
+
+[delivery]
+method = "fastboot-bundle"      # fastboot-bundle | disk-image; choose for this device
+
+[test]
+suites = []                      # names of QEMU suites supported by this device
+
+[validated]                     # true only after testing on the device
+boot = false
+display = false
+input = false
+network = false
+storage = false
+suspend = false
+recovery = false
+interrupted_update = false

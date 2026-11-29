@@ -1,71 +1,151 @@
 #!/usr/bin/env bash
-# Build ECP's compiled RPMs inside an openSUSE Tumbleweed container and place them in mkosi.packages/.
+# Build compiled RPMs in an openSUSE Tumbleweed container (never on the host) from packages/<name>/<name>.spec. Nothing is configured here.
 #
-# Compiled packages must not be built on the host: a binary linked against the host's glibc and
-# libraries will not run in the image. Each package is built from the exact commit pinned in its spec
-# (`%global commit`), exported with `git archive`, so uncommitted changes in the source
-# checkouts are ignored.
+#   scripts/build-rpms [--device DEVICE] PACKAGE...
 #
-#   scripts/build-rpms                      # all packages
-#   scripts/build-rpms ersa-dialer          # one package
-#
-# Source checkouts (override with the environment variables):
-#   ERSA_BLUETOOTH_SRC  default ~/Dev/ersa-bluetooth
-#   ERSA_DIALER_SRC     default ~/Dev/dialer
-# x86-64 only for now: an aarch64 build needs an emulated or native aarch64 container.
+# The spec says what to build: Source0 (an https URL; other files next to the spec are further sources), `%global sha512` (download and
+# verify the tarball) or `%global commit` (fetch that commit by hash into .sources/ and `git archive` it), `ExclusiveArch` (rpmbuild --target)
+# and `%global cross 1` (build on the host's platform, for packages that cross-compile, such as the kernel).
+# --device builds for [build] container_platform of that device (e.g. linux/arm64 under qemu-user) and puts the RPMs in
+# mkosi.packages.d/DEVICE, which only that device's images read; without it they go to mkosi.packages/.
+# Environment: ECP_BUILD_IMAGE (container image), ECP_NOCHECK=1 (rpmbuild --nocheck), ECP_RPM_OUT=DIR (output directory).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# A checkout of yours (~/Dev/...) is used if it exists, otherwise the one scripts/fetch-sources cloned into .sources/.
-pick() { if [[ -n "${1:-}" ]]; then echo "$1"; elif [[ -d "$HOME/Dev/$2/.git" ]]; then echo "$HOME/Dev/$2"; else echo "$PWD/.sources/$2"; fi; }
-scripts/fetch-sources
-declare -A SRC=(
-  [ersa-bluetooth]="$(pick "${ERSA_BLUETOOTH_SRC:-}" ersa-bluetooth)"
-  [ersa-dialer]="$(pick "${ERSA_DIALER_SRC:-}" dialer)"
-)
-# Tarball name and top-level directory prefix, matching Source0 and %prep in each spec.
-declare -A TOP=([ersa-bluetooth]=ersa-bluetooth [ersa-dialer]=dialer)
 image="${ECP_BUILD_IMAGE:-registry.opensuse.org/opensuse/tumbleweed:latest}"
-
 command -v podman >/dev/null || { echo 'podman is required' >&2; exit 1; }
+command -v rpmspec >/dev/null || { echo 'rpmspec is required (it reads the specs)' >&2; exit 1; }
+device=
+if [[ "${1:-}" == --device ]]; then device="${2:?usage: scripts/build-rpms --device DEVICE PACKAGE...}"; shift 2; fi
+[[ $# -gt 0 ]] || { echo 'usage: scripts/build-rpms [--device DEVICE] PACKAGE...   (a spec in packages/<name>/<name>.spec)' >&2; exit 2; }
 packages=("$@")
-[[ ${#packages[@]} -gt 0 ]] || packages=(ersa-bluetooth ersa-dialer)
+platform=
+if [[ -n "$device" ]]; then
+  [[ -f "devices/$device/device.toml" ]] || { echo "unknown device: $device" >&2; exit 2; }
+  platform="$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["build"]["container_platform"])' "devices/$device/device.toml")"
+  [[ -n "$platform" ]] || { echo "devices/$device/device.toml has no [build] container_platform" >&2; exit 1; }
+fi
+
+# Build order: a package that another requested package needs (qrtr-devel for rmtfs) goes first.
+mapfile -t packages < <(python3 -I - "${packages[@]}" <<'PY'
+import subprocess, sys
+names = sys.argv[1:]
+def rpmspec(args, spec):
+    r = subprocess.run(["rpmspec", *args, spec], capture_output=True, text=True)
+    return {w.split()[0] for w in r.stdout.splitlines() if w.strip()}
+provides, needs = {}, {}
+for n in names:
+    spec = f"packages/{n}/{n}.spec"
+    provides[n] = rpmspec(["-q", "--qf", "[%{PROVIDENAME}\\n]"], spec) | {n}
+    needs[n] = rpmspec(["-q", "--buildrequires"], spec)
+order, left = [], list(dict.fromkeys(names))
+while left:
+    ready = [n for n in left if not any(n != m and m in left and needs[n] & provides[m] for m in left)]
+    if not ready:
+        sys.exit("build-rpms: the packages depend on each other in a cycle: " + " ".join(left))
+    order.append(ready[0]); left.remove(ready[0])
+print("\n".join(order))
+PY
+)
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/ecp-rpms.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/SOURCES" "$work/RPMS"
 
+# Collect the RPMs whenever the script ends, also after a failure, so finished packages are kept.
+out="${ECP_RPM_OUT:-${device:+mkosi.packages.d/$device}}"; out="${out:-mkosi.packages}"
+collect() {
+  mkdir -p "$out"
+  for pkg in "${packages[@]}"; do
+    compgen -G "$work/RPMS/*/$pkg-[0-9]*.rpm" >/dev/null || continue
+    rm -f "$out/$pkg"-[0-9]*.rpm "$out/$pkg"-debug*.rpm
+  done
+  # The image does not use debuginfo or debugsource packages.
+  find "$work/RPMS" -name '*.rpm' -not -name '*.src.rpm' -not -name '*-debuginfo-*' -not -name '*-debugsource-*' \
+    -exec cp -v {} "$out/" \; >&2
+}
+trap 'collect; rm -rf "$work"' EXIT
+
+
 for pkg in "${packages[@]}"; do
-  [[ -n "${SRC[$pkg]:-}" ]] || { echo "unknown package: $pkg (known: ${!SRC[*]})" >&2; exit 2; }
   spec="packages/$pkg/$pkg.spec"
-  [[ -f "$spec" ]] || { echo "missing $spec" >&2; exit 1; }
+  [[ -f "$spec" ]] || { echo "missing $spec" >&2; exit 2; }
+  # the other files next to the spec are sources too
+  find "packages/$pkg" -maxdepth 1 -type f ! -name '*.spec' -exec cp {} "$work/SOURCES/" \;
+  src0="$(rpmspec -P "$spec" 2>/dev/null | awk '/^Source0:/ && !d {print $2; d=1}')"   # reads to the end: an early exit would SIGPIPE rpmspec (pipefail)
+  [[ "$src0" == https://* ]] || { echo "$spec: Source0 must be an https URL (got '${src0}')" >&2; exit 1; }
+  url="${src0%%#/*}"                       # a Source0 may be written URL#/filename
+  file="${url##*/}"; [[ "$src0" == *'#/'* ]] && file="${src0##*#/}"
+  [[ "$file" == *.tar.gz ]] || { echo "$spec: Source0 must be a .tar.gz (got '$file')" >&2; exit 1; }
+  sha512="$(awk '$1 == "%global" && $2 == "sha512" {print $3; exit}' "$spec")"
   commit="$(awk '$1 == "%global" && $2 == "commit" {print $3; exit}' "$spec")"
-  [[ -n "$commit" ]] || { echo "$spec has no '%global commit'" >&2; exit 1; }
-  git -C "${SRC[$pkg]}" cat-file -e "$commit^{commit}" 2>/dev/null \
-    || git -C "${SRC[$pkg]}" fetch --quiet origin 2>/dev/null || true
-  git -C "${SRC[$pkg]}" cat-file -e "$commit^{commit}" 2>/dev/null \
-    || { echo "commit $commit not found in ${SRC[$pkg]}" >&2; exit 1; }
-  top="${TOP[$pkg]}-$commit"
-  git -C "${SRC[$pkg]}" archive --format=tar.gz --prefix="$top/" -o "$work/SOURCES/$top.tar.gz" "$commit"
-  echo "Exported $pkg at $commit" >&2
+
+  if [[ -n "$sha512" ]]; then
+    [[ "$sha512" =~ ^[0-9a-f]{128}$ ]] || { echo "$spec: '%global sha512' is not a SHA-512" >&2; exit 1; }
+    curl -fsSL --max-time 600 -o "$work/SOURCES/$file" "$url" || { echo "$pkg: download of $url failed" >&2; exit 1; }
+    got="$(sha512sum "$work/SOURCES/$file" | cut -d' ' -f1)"
+    [[ "$got" == "$sha512" ]] || { echo "$pkg: SHA-512 of $url is $got, the spec says $sha512; refusing it" >&2; exit 1; }
+    echo "Downloaded $pkg ($url), checksum verified" >&2
+  elif [[ -n "$commit" ]]; then
+    [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "$spec: '%global commit' is not a full commit hash" >&2; exit 1; }
+    [[ "$url" == */archive/* ]] || { echo "$spec: with %global commit, Source0 must be <repository>/archive/<commit>/<name>.tar.gz" >&2; exit 1; }
+    repo="${url%%/archive/*}"; repo="${repo%/-}"
+    dir=".sources/$(printf '%s' "${repo#https://*/}" | tr 'A-Z/' 'a-z-')"
+    if [[ ! -d "$dir/.git" ]]; then
+      mkdir -p "$dir"; git -C "$dir" init -q; git -C "$dir" remote add origin "$repo"
+    fi
+    git -C "$dir" cat-file -e "$commit^{commit}" 2>/dev/null || {
+      echo "fetching $commit from $repo into $dir" >&2
+      git -C "$dir" fetch -q --depth 1 origin "$commit" || { echo "$pkg: cannot fetch $commit from $repo" >&2; exit 1; }
+    }
+    git -C "$dir" archive --format=tar.gz --prefix="${file%.tar.gz}/" -o "$work/SOURCES/$file" "$commit"
+    echo "Exported $pkg at $commit from $repo" >&2
+  else
+    echo "$spec has neither '%global sha512' nor '%global commit': the build cannot know what to build" >&2; exit 1
+  fi
 done
 
-podman run --rm ${ECP_NOCHECK:+-e ECP_NOCHECK} --security-opt label=disable \
-  --volume "$work:/build:rw" --volume "$PWD/packages:/specs:ro" \
-  "$image" bash -euc '
-    zypper --non-interactive --gpg-auto-import-keys refresh
-    zypper --non-interactive install --no-recommends rpm-build rpm-config-SUSE tar gzip git
-    for pkg in "$@"; do
-      spec="/specs/$pkg/$pkg.spec"
-      # Install the spec build dependencies (capability names; version constraints are dropped).
-      rpmspec -q --buildrequires "$spec" | awk "{print \$1}" | sort -u \
-        | xargs zypper --non-interactive install --no-recommends
-      rpmbuild -bb ${ECP_NOCHECK:+--nocheck} --define "_topdir /build" --define "_sourcedir /build/SOURCES" "$spec"
-    done
-  ' _ "${packages[@]}"
+# Every container run names its platform; without it podman uses whichever variant of the image was pulled last.
+host_platform="$(podman info --format '{{.Host.OS}}/{{.Host.Arch}}')"
 
-mkdir -p mkosi.packages
-for pkg in "${packages[@]}"; do rm -f mkosi.packages/"$pkg"-[0-9]*.rpm mkosi.packages/"$pkg"-debug*.rpm; done
-# The image does not use debuginfo or debugsource packages.
-find "$work/RPMS" -name '*.rpm' -not -name '*.src.rpm' -not -name '*-debuginfo-*' -not -name '*-debugsource-*' \
-  -exec cp -v {} mkosi.packages/ \;
+# One container run for packages that share a platform; the -devel packages of one are installed before the next is built.
+build_group() {
+  local plat="$1"; shift
+  [[ $# -gt 0 ]] || return 0
+  plat="${plat:-$host_platform}"
+  echo "building in a $plat container: $*" >&2
+  podman run --rm --platform "$plat" ${ECP_NOCHECK:+-e ECP_NOCHECK} --security-opt label=disable \
+    --volume "$work:/build:rw" --volume "$PWD/packages:/specs:ro" \
+    "$image" bash -euc '
+      zypper --non-interactive --gpg-auto-import-keys refresh
+      zypper --non-interactive install --no-recommends rpm-build rpm-config-SUSE tar gzip git
+      for pkg in "$@"; do
+        spec="/specs/$pkg/$pkg.spec"
+        # Install the spec build dependencies (capability names; version constraints are dropped).
+        rpmspec -q --buildrequires "$spec" | awk "{print \$1}" | sort -u \
+          | xargs -r zypper --non-interactive install --no-recommends
+        # a spec for another architecture (ExclusiveArch) is cross-built with --target
+        excl="$(rpmspec -P "$spec" | awk "/^ExclusiveArch:/ && !d {print \$2; d=1}")"
+        tgt=; if [[ -n "$excl" && "$excl" != "$(uname -m)" ]]; then tgt="--target $excl"; fi
+        rpmbuild -bb $tgt ${ECP_NOCHECK:+--nocheck} --define "_topdir /build" --define "_sourcedir /build/SOURCES" "$spec"
+        # a package built here may be a build dependency of the next
+        for d in /build/RPMS/*/*-devel-[0-9]*.rpm; do
+          [[ -e "$d" ]] || continue
+          base="$(ls "${d%-devel-*}"-[0-9]*.rpm 2>/dev/null | head -n 1)"
+          rpm -Uvh --nodeps --nosignature --replacepkgs $base "$d" >/dev/null
+        done
+      done
+    ' _ "$@"
+}
+
+# With --device: `%global cross 1` packages build on the host's platform, the rest on the device's.
+cross_pkgs=(); native_pkgs=()
+for pkg in "${packages[@]}"; do
+  if [[ -n "$device" && "$(awk '$1 == "%global" && $2 == "cross" {print $3; exit}' "packages/$pkg/$pkg.spec")" != 1 ]]; then
+    native_pkgs+=("$pkg")
+  else
+    cross_pkgs+=("$pkg")
+  fi
+done
+build_group "" "${cross_pkgs[@]}"
+build_group "$platform" "${native_pkgs[@]}"
+

@@ -1,0 +1,34 @@
+# The mobile variant: a phone shell on top of the other lists. No buildable device uses it yet.
+# Checked against Tumbleweed on 2026-11-29: Plasma Mobile is packaged (plasma6-mobile, maliit-keyboard, kclock); phosh, phoc and squeekboard
+# are not, so the phosh stack is a planned alternative we would have to package. Choose one shell, not both.
+schema = 1
+
+[[group]]
+name = "phone-services"
+source = "tumbleweed"
+why = "Call audio routing (callaudiod) and haptic, sound and LED feedback (feedbackd); ModemManager and the Bluetooth stack are in common"
+packages = [
+  "callaudiod",
+  "feedbackd",
+]
+
+[[group]]
+name = "phone-shell"
+source = "ecp"
+planned = true
+why = "Phosh (shell), phoc (its compositor) and squeekboard (on-screen keyboard): not in Tumbleweed OSS, to be packaged"
+packages = [
+  "phosh",
+  "phoc",
+  "squeekboard",
+]
+
+[[group]]
+name = "plasma-mobile"
+source = "tumbleweed"
+why = "Plasma Mobile, its on-screen keyboard (maliit) and the KDE clock; the compositor and workspace (kwin6, plasma6-workspace) come as dependencies, which is not checked here"
+packages = [
+  "plasma6-mobile",
+  "maliit-keyboard",
+  "kclock",
+]

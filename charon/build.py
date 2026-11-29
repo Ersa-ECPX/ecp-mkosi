@@ -1,0 +1,143 @@
+"""Build preparation and mkosi invocation."""
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+from .device import ROOT, Device, all_devices
+from .packages import layers, render as package_files
+from .registry import CharonError
+from .render import render
+
+
+def resolve(target, root=ROOT, environ=None):
+    env = os.environ if environ is None else environ
+    names = all_devices(root)
+    if target in names:
+        return Device(target, root)
+    if not (root / "software" / target / "packages.toml").is_file():
+        raise CharonError(f"unknown target {target!r}: a device ({', '.join(names)}) or an architecture with a software list")
+    chosen = env.get("ECP_DEVICE")
+    if chosen:
+        if chosen not in names:
+            raise CharonError(f"ECP_DEVICE={chosen!r} is not a device")
+        dev = Device(chosen, root)
+        if dev.get("arch", str) != target:
+            raise CharonError(f"device {chosen} is {dev.get('arch')}, not {target}")
+        return dev
+    defaults = [Device(name, root) for name in names if Device(name, root).get("arch", str) == target
+                and Device(name, root).get("default_for_arch", default=False) is True]
+    if len(defaults) > 1:
+        raise CharonError(f"more than one device is the default for {target}: {', '.join(d.codename for d in defaults)}")
+    if not defaults:
+        raise CharonError(f"no device for {target} (the generic PC for it does not exist yet)")
+    return defaults[0]
+
+
+def generated(dev):
+    return {**render(dev), **package_files(dev)}
+
+
+def write_generated(dev, files):
+    base = dev.root / "out" / "config" / dev.codename
+    if base.exists():
+        shutil.rmtree(base)
+    for rel, content in files.items():
+        dst = base / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(content)
+    return base
+
+
+def image_version(args, root):
+    match = re.search(r"^ImageVersion=(.*)$", (root / "mkosi.conf").read_text(), re.M)
+    if not match:
+        raise CharonError("mkosi.conf has no ImageVersion")
+    version = match[1]
+    for i, arg in enumerate(args):
+        if arg.startswith("--image-version="):
+            version = arg.partition("=")[2]
+        elif arg == "--image-version" and i + 1 < len(args):
+            version = args[i + 1]
+    return version
+
+
+def command(dev, args, base, files=None, env=None, euid=None):
+    env = os.environ if env is None else env
+    euid = os.geteuid() if euid is None else euid
+    includes = [f"--include={base}"]
+    includes += [f"--include={base / rel / 'mkosi.conf.d' / '10-packages.conf'}" for rel in layers(dev)]
+    work = Path(env.get("ECP_WORK_DIR", "/tmp/ecp-work"))
+    run = [] if euid == 0 or env.get("ECP_NO_SUDO") == "1" else ["sudo", "env", f"PATH={env.get('PATH', '')}",
+                                                                         f"TMPDIR={work / 'tmp'}", f"XDG_CACHE_HOME={work / 'cache'}"]
+    return run + ["mkosi", f"--architecture={dev.get('arch', str)}", *includes,
+                  f"--image-version={image_version(args, dev.root)}", *args, "build"]
+
+
+def profile_installer(args):
+    return any(arg == "--profile=installer" or (arg in ("--profile", "-p") and i + 1 < len(args) and args[i + 1] == "installer")
+               for i, arg in enumerate(args))
+
+
+def prepare(dev):
+    root = dev.root
+    for name in ("fetch-sources", "build-branding", "build-splash-package", "build-foundation-package"):
+        subprocess.run([str(root / "scripts" / name)], cwd=root, check=True)
+    missing = []
+    for rel in layers(dev):
+        data = tomllib.loads((root / rel / "packages.toml").read_text())
+        items = [p for p in data.get("package", []) if p.get("source") == "ecp" and not p.get("planned")]
+        items += [{"name": n} for g in data.get("group", []) if g.get("source") == "ecp" and not g.get("planned") for n in g["packages"]]
+        for item in items:
+            name = item["name"]
+            spec = root / "packages" / name / f"{name}.spec"
+            if not spec.is_file():
+                raise CharonError(f"prepare-build: {spec} does not exist (listed as an ecp package)")
+            parsed = subprocess.run(["rpmspec", "-P", str(spec)], capture_output=True, text=True, check=True).stdout
+            arch = next((line.split()[1] for line in parsed.splitlines() if line.startswith("ExclusiveArch:")), dev.get("build.rpm_arch", str))
+            rpm = subprocess.run(["rpmspec", "-q", "--qf", "%{name}-%{version}-%{release}.%{arch}.rpm\n",
+                                  "--target", arch, str(spec)], capture_output=True, text=True, check=True).stdout.splitlines()[0]
+            if not (root / "mkosi.packages.d" / dev.codename / rpm).is_file():
+                missing.append(name)
+    if missing:
+        subprocess.run([str(root / "scripts/build-rpms"), "--device", dev.codename, *missing], cwd=root, check=True)
+
+
+def build(target, args, dry_run=False):
+    dev = resolve(target)
+    files = generated(dev)
+    base = dev.root / "out" / "config" / dev.codename
+    cmd = command(dev, args, base, files)
+    if dry_run:
+        for rel in sorted(files):
+            print(base / rel)
+        print(shlex.join(cmd))
+        return
+    if not shutil.which("mkosi"):
+        raise CharonError("mkosi is required; see README.md")
+    version = subprocess.run(["mkosi", "--version"], capture_output=True, text=True).stdout.splitlines()
+    if not version or version[0] != "mkosi 27.1":
+        raise CharonError(f"expected mkosi 27.1; found {version[0] if version else 'mkosi unavailable'}")
+    # The planner checks incomplete devices before any preparation is attempted.
+    from .plan import main as plan
+    if plan([dev.codename]):
+        raise CharonError(f"plan for {dev.codename} failed: not a build target yet")
+    write_generated(dev, files)
+    (dev.root / "mkosi.packages.d" / dev.codename).mkdir(parents=True, exist_ok=True)
+    prepare(dev)
+    subprocess.run([str(dev.root / "scripts/use-security-keys")], cwd=dev.root, check=True)
+    work = Path(os.environ.get("ECP_WORK_DIR", "/tmp/ecp-work"))
+    for name in ("tmp", "cache"):
+        (work / name).mkdir(parents=True, exist_ok=True)
+    free_gib = shutil.disk_usage(work).free // (1 << 30)
+    if free_gib < 15:
+        print(f"warning: only {free_gib} GiB free in {work}; the build may run out of space (set ECP_WORK_DIR)", file=sys.stderr)
+    env = dict(os.environ, TMPDIR=str(work / "tmp"), XDG_CACHE_HOME=str(work / "cache"))
+    if profile_installer(args):
+        subprocess.run([str(dev.root / "scripts/build-installer-sysext"), dev.get("arch", str)], cwd=dev.root, check=True)
+        subprocess.run([str(dev.root / "scripts/stage-payload"), image_version(args, dev.root)], cwd=dev.root, check=True)
+    subprocess.run(cmd, cwd=dev.root, env=env, check=True)

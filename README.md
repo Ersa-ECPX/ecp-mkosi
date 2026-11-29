@@ -18,20 +18,20 @@ update, signed archives on a signed boot. Not a released installer yet.
 | [`foundation`](https://github.com/Ersa-ECPX/foundation) | `foundation` CLI, `foundationd`, the graphical installer, the D-Bus contract, tests |
 | [`packages`](https://github.com/Ersa-ECPX/packages) | RPM specs and small package sources, the RPM repository workflow |
 
-`scripts/build` runs `scripts/prepare-build`, which clones what is missing: `foundation/`, `packages/` (git-ignored checkouts) and
-the compiled packages' sources in `.sources/`. Existing checkouts are never touched (`ECP_UPDATE=1` fast-forwards them). The
+`scripts/build` runs Charon preparation, which clones what is missing: `foundation/`, `packages/` (git-ignored checkouts) and
+Existing checkouts are never touched (`ECP_UPDATE=1` fast-forwards them). The compiled packages' sources are fetched by `scripts/build-rpms` from what each spec pins, into `.sources/` (git-ignored). The
 packages repository's RPMs are not consumed by the image build: packages are compiled locally from the cloned sources.
 
 ## Build
 
-Needs Linux with user namespaces, systemd 254 or newer, Python, `rpmbuild`, `rsvg-convert`, podman, QEMU/OVMF for tests, about
+Needs Linux with sudo (the mkosi step runs as root to write SELinux labels), systemd 254 or newer, Python, `rpmbuild`, `rsvg-convert`, podman, QEMU/OVMF for tests, about
 28 GiB of sparse disk for an image plus caches, and **mkosi 27.1** from its Git tag (`scripts/build` rejects other versions):
 `pipx install 'git+https://github.com/systemd/mkosi.git@v27.1'`. The tools tree is Tumbleweed (`ToolsTreeDistribution=opensuse`);
 a Fedora tools tree stalled on `perl` and rejected Tumbleweed signatures. Scratch space is `/tmp/ecp-work` (`ECP_WORK_DIR`, about
 15 GiB). `scripts/build-podman` runs mkosi in a privileged Fedora container instead (use only with a trusted checkout).
 
 ```sh
-scripts/build x86-64                              # the A/B disk, mkosi.output/ecp_<version>.raw
+scripts/build pc-x86-64                           # the A/B disk, mkosi.output/ecp_<version>.raw (`scripts/build x86-64` is the same)
 scripts/build x86-64 --profile installer          # the installer medium
 scripts/build x86-64 --profile root --image-version 0.2.0    # the payload of an update
 scripts/make-update-archive 0.2.0 [--sign]        # dist/update/ecp_0.2.0-x86_64.tar.zst
@@ -45,12 +45,15 @@ and the Tumbleweed OSS repository, so two builds on different days differ; the m
 not make rebuilds identical. A release needs a pinned snapshot, which does not exist yet. Tumbleweed is not built for
 x86-64-v3 (about 0.5% of packages have v3 builds, the kernel does not); any v3 work is a measured experiment.
 
+The step-by-step build, what each script does, the device files and the common failures are in
+[docs/features/building-and-testing.md](docs/features/building-and-testing.md); devices are described in [devices/README.md](devices/README.md) and the package lists in [software/README.md](software/README.md).
+
 ## Layout
 
 ESP 1 GiB, recovery 1 GiB (reserved), root slot a and b (8 GiB EROFS each, each with a 96 MiB dm-verity hash partition), and
 `ECP-DATA` (btrfs, at least 10 GiB, `/var` and `/home` as subvolumes). `/etc` is an overlay on `/var`. Details: [architecture](docs/architecture.md),
-[storage](docs/features/storage-and-persistence.md). Profiles: the normal layout is `mkosi.repart.system/`, the installer medium
-(about 6 GiB, one verity root, a small data volume) `mkosi.repart.installer/`, the update payload `mkosi.repart.root/`.
+[storage](docs/features/storage-and-persistence.md). Profiles: the normal layout is `devices/pc-x86-64/mkosi.repart.system/`, the installer medium
+(about 6 GiB, one verity root, a small data volume) `devices/pc-x86-64/mkosi.repart.installer/`, the update payload `devices/pc-x86-64/mkosi.repart.root/`.
 
 ## Releases
 

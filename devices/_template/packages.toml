@@ -1,0 +1,13 @@
+# The kernel, firmware and packages specific to this device. Shared packages go in software/ (see software/README.md).
+# `scripts/charon packages <codename>` writes mkosi.conf.d/10-packages.conf from this file; edit this file, not that one.
+schema = 1
+
+# [[package]]
+# name = "kernel-example"
+# source = "ecp"          # tumbleweed | ecp (compiled by scripts/build-rpms) | local
+# group = "kernel"        # kernel | firmware | boot | hardware | service
+# why = "The device kernel (kernel.package in device.toml)"
+
+# [[remove]]              # a package another list installs that this device must not have
+# name = "example"
+# why = "reason"

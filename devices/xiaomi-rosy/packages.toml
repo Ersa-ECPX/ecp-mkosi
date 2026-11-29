@@ -1,0 +1,14 @@
+# The Redmi 5 testbed: what is specific to this board. The kernel and the audio configuration are in software/platform/qcom-msm8953.
+schema = 1
+
+[[package]]
+name = "firmware-xiaomi-rosy"
+source = "ecp"
+group = "firmware"
+why = "The Adreno 506 zap shader the device tree names (qcom/msm8953/xiaomi/rosy/a506_zap.mdt); proprietary, from postmarketOS's firmware-qcom-msm8953 source list. Other firmware (modem, DSP, Wi-Fi) comes from the device's partitions in postmarketOS's design and is not handled yet."
+
+[[package]]
+name = "busybox-static"
+source = "tumbleweed"
+group = "boot"
+why = "The first stage of the boot (charon first-stage provider) is this statically linked busybox and a short init script; it is taken out of the root image"

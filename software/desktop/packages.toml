@@ -1,0 +1,212 @@
+# The desktop variant: the GNOME desktop, GNOME and developer applications, multimedia and the fonts for every script.
+# Used by devices with [software] variant = "desktop" (the PCs).
+schema = 1
+
+[[group]]
+name = "gnome-session"
+source = "tumbleweed"
+why = "The GNOME desktop session: login screen, shell, session, Initial Setup, Settings, keyring and portals, user directories, Mesa's X11 compatibility (xwayland)."
+packages = [
+  "gdm",
+  "gdm-branding-upstream",
+  "gnome-shell",
+  "gnome-session",
+  "gnome-initial-setup",
+  "gnome-control-center",
+  "gnome-keyring",
+  "xdg-desktop-portal-gnome",
+  "xdg-desktop-portal-gtk",
+  "xdg-user-dirs",
+  "xdg-user-dirs-gtk",
+  "xdg-utils",
+  "xwayland",
+]
+
+[[group]]
+name = "input-method"
+source = "tumbleweed"
+why = "The input method framework gnome-shell starts (ibus-daemon); the installer's first boot logged \"Failed to launch ibus-daemon\" without it."
+packages = [
+  "ibus",
+  "ibus-gtk4",
+]
+
+[[group]]
+name = "location"
+source = "tumbleweed"
+why = "Network location: lets Initial Setup and Settings pick the time zone automatically (see 40_ersa-location)."
+packages = [
+  "geoclue2",
+]
+
+[[group]]
+name = "wallpapers"
+source = "tumbleweed"
+why = "GNOME's own wallpapers (about 25, 41 MB). Without them the desktop fell back to a flat teal; they also show up in Settings next to the Ersa wallpapers, which are the default (90_ersa-wallpaper.gschema.override)."
+packages = [
+  "gnome-backgrounds",
+]
+
+[[group]]
+name = "bluetooth-ui"
+source = "tumbleweed"
+why = "GNOME's Bluetooth settings."
+packages = [
+  "gnome-bluetooth",
+]
+
+[[group]]
+name = "files-and-disks"
+source = "tumbleweed"
+why = "Files and disks: the file manager and previews, archives, GVFS backends (phones, network shares, online accounts, cameras), the disk and space tools."
+packages = [
+  "nautilus",
+  "sushi",
+  "file-roller",
+  "gvfs",
+  "gvfs-backend-afc",
+  "gvfs-backend-samba",
+  "gvfs-backend-goa",
+  "gvfs-backend-gphoto",
+  "gvfs-fuse",
+  "gnome-disk-utility",
+  "baobab",
+]
+
+[[group]]
+name = "applications"
+source = "tumbleweed"
+why = "Applications: terminal, editor, image viewer, documents, video, utilities and GNOME's core apps."
+packages = [
+  "ghostty",
+  "gnome-text-editor",
+  "loupe",
+  "papers",
+  "showtime",
+  "gnome-calculator",
+  "gnome-clocks",
+  "gnome-characters",
+  "gnome-contacts",
+  "gnome-calendar",
+  "gnome-weather",
+  "gnome-maps",
+  "gnome-system-monitor",
+  "gnome-font-viewer",
+  "gnome-extensions-app",
+  "gnome-tweaks",
+  "snapshot",
+]
+
+[[group]]
+name = "web-browser"
+source = "tumbleweed"
+why = "Web browser from the openSUSE repository (Zen Browser is not in it and a Flatpak is not part of the image). Upstream branding: the openSUSE branding package sets openSUSE's start page."
+packages = [
+  "MozillaFirefox",
+  "MozillaFirefox-branding-upstream",
+  "MozillaFirefox-translations-common",
+]
+
+[[group]]
+name = "developer-tools"
+source = "tumbleweed"
+why = "Developer tools (heavier toolchains belong in toolbox containers)."
+packages = [
+  "git",
+  "python3",
+  "python3-pip",
+  "gcc",
+  "gcc-c++",
+  "clang",
+  "make",
+  "cmake",
+  "gdb",
+  "podman",
+  "toolbox",
+  "distrobox",
+]
+
+[[group]]
+name = "fonts-all-scripts"
+source = "tumbleweed"
+why = "Fonts for every script the installer's language list and greeting use (about 300 MB): Japanese, Chinese, Korean; Thai, Lao, Khmer, Myanmar; the Indian scripts and Sinhala; Arabic script (UI, Naskh, Nastaliq); Hebrew, Armenian, Georgian, Ethiopic; symbols and math. A mobile image decides this separately."
+packages = [
+  "google-noto-sans-cjk-fonts",
+  "google-noto-sans-thai-fonts",
+  "google-noto-sans-lao-fonts",
+  "google-noto-sans-khmer-fonts",
+  "google-noto-sans-myanmar-fonts",
+  "google-noto-sans-devanagari-fonts",
+  "google-noto-sans-bengali-fonts",
+  "google-noto-sans-gujarati-fonts",
+  "google-noto-sans-gurmukhi-fonts",
+  "google-noto-sans-kannada-fonts",
+  "google-noto-sans-malayalam-fonts",
+  "google-noto-sans-tamil-fonts",
+  "google-noto-sans-telugu-fonts",
+  "google-noto-sans-oriya-fonts",
+  "google-noto-sans-olchiki-fonts",
+  "google-noto-sans-meeteimayek-fonts",
+  "google-noto-sans-sinhala-fonts",
+  "google-noto-sans-arabic-fonts",
+  "google-noto-naskharabic-fonts",
+  "google-noto-nastaliqurdu-fonts",
+  "google-noto-sans-hebrew-fonts",
+  "google-noto-sans-armenian-fonts",
+  "google-noto-sans-georgian-fonts",
+  "google-noto-sans-ethiopic-fonts",
+  "google-noto-sans-symbols-fonts",
+  "google-noto-sans-symbols2-fonts",
+  "google-noto-sans-math-fonts",
+]
+
+[[group]]
+name = "multimedia"
+source = "tumbleweed"
+why = "Multimedia, from openSUSE's own repository. Its FFmpeg is built \"limited in the number of codecs supported\" (no H.264, H.265 or AAC decoding), so the full codecs are an optional extension that `foundation ext` assembles on the machine from Packman's packages; everything here is what ships. Audio: MP3, AAC (fdk-aac, faad2), Opus, Vorbis, FLAC, Speex. Video: VP8/VP9, AV1 (dav1d, aom, SVT-AV1), Theora. Images: WebP, HEIF, JPEG XL. Subtitles: libass."
+packages = [
+  "ffmpeg",
+  "gstreamer-plugins-good",
+  "gstreamer-plugins-good-extra",
+  "gstreamer-plugins-bad",
+  "gstreamer-plugins-ugly",
+  "gstreamer-plugins-libav",
+  "libfdk-aac2",
+  "libfaad2",
+  "libmp3lame0",
+  "libmpg123-0",
+  "libopus0",
+  "libvorbis0",
+  "libvorbisenc2",
+  "libFLAC14",
+  "libspeex1",
+  "libvpx12",
+  "libaom3",
+  "libdav1d7",
+  "libSvtAv1Enc4",
+  "libtheora1",
+  "libheif1",
+  "libwebp7",
+  "libjxl0_13",
+  "libass9",
+]
+
+[[group]]
+name = "hardware-video"
+source = "tumbleweed"
+why = "Hardware video decode and encode: VA-API, the VDPAU bridge and Intel oneVPL (Intel's VA-API driver is in software/x86-64)."
+packages = [
+  "Mesa-libva",
+  "libva-utils",
+  "libva-drm2",
+  "libva-wayland2",
+  "libvdpau_va_gl1",
+  "libvpl2",
+]
+
+# The installer is not installed into the system. It is built from the foundation-installer RPM into a system extension on the
+# installer medium only (scripts/build-installer-sysext, profile installer), so Deploy never carries it to an installed system.
+[[extension]]
+name = "ersa-installer"
+image = "ersa-installer.raw, built from foundation-installer"
+why = "The graphical installer, merged by systemd-sysext on the installer medium; the python3-gobject it needs is in common"

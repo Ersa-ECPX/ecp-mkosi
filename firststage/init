@@ -1,0 +1,79 @@
+#!/bin/busybox sh
+# First stage for a device with no UEFI and little room for an initramfs (see devices/README.md): mount the dm-verity root, the data
+# volume and the /etc overlay, then switch_root into the real system, which is the second stage.
+# Everything comes from the kernel command line (written by scripts/charon bundle): dm-mod.create= (the kernel has already made
+# /dev/dm-0), rootfstype=, ecp.data=/dev/disk/by-partlabel/NAME (btrfs with subvolumes var and home), ecp.wait=SECONDS (default 30).
+# On failure it says why, shows the kernel's device-mapper messages and starts a shell.
+
+export PATH=/bin:/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mount -t tmpfs tmpfs /run
+
+say() { echo "ecp-first-stage: $*"; }
+die() {
+    say "$*"
+    say "kernel messages about device-mapper:"
+    dmesg | grep -i -E "device-mapper|dm-init|verity|erofs" | tail -12
+    say "starting a shell; the system did not start"
+    exec sh
+}
+
+ROOTFS=erofs; DATA=""; WAIT=30; ROOTDEV=/dev/dm-0
+for word in $(cat /proc/cmdline); do
+    case $word in
+        rootfstype=*) ROOTFS=${word#rootfstype=} ;;
+        ecp.data=*)   DATA=${word#ecp.data=} ;;
+        ecp.wait=*)   WAIT=${word#ecp.wait=} ;;
+        ecp.root=*)   ROOTDEV=${word#ecp.root=} ;;
+    esac
+done
+
+wait_for() {    # wait_for PATH what
+    n=0
+    while [ ! -e "$1" ]; do
+        n=$((n + 1))
+        [ "$n" -gt "$WAIT" ] && die "$2 did not appear"
+        sleep 1
+    done
+}
+
+# no udev here: a partition is found by its GPT name in sysfs, and its node is the one devtmpfs made
+partition() {   # partition NAME -> prints /dev/<node>
+    n=0
+    while :; do
+        for uevent in /sys/class/block/*/uevent; do
+            if grep -q "^PARTNAME=$1\$" "$uevent" 2>/dev/null; then
+                node=${uevent%/uevent}; echo "/dev/${node##*/}"; return 0
+            fi
+        done
+        n=$((n + 1))
+        [ "$n" -gt "$WAIT" ] && return 1
+        sleep 1
+    done
+}
+
+wait_for "$ROOTDEV" "the verity root $ROOTDEV (the kernel creates it from dm-mod.create=)"
+say "mounting the root ($ROOTDEV, $ROOTFS, read-only)"
+mount -t "$ROOTFS" -o ro "$ROOTDEV" /sysroot || die "cannot mount the root"
+
+if [ -n "$DATA" ]; then
+    name=${DATA##*/}
+    dev=$(partition "$name") || die "the data partition $name did not appear"
+    say "data volume $name is $dev"
+    wait_for "$dev" "the data volume $dev"
+    mount -t btrfs -o subvol=var "$dev" /sysroot/var || die "cannot mount /var from $dev"
+    mount -t btrfs -o subvol=home "$dev" /sysroot/home || die "cannot mount /home from $dev"
+    mount -t overlay overlay -o lowerdir=/sysroot/etc,upperdir=/sysroot/var/lib/ecp/etc/upper,workdir=/sysroot/var/lib/ecp/etc/work /sysroot/etc \
+        || die "cannot mount the /etc overlay (is var/lib/ecp/etc/upper on the data volume?)"
+else
+    say "no ecp.data= on the kernel command line: /var, /home and /etc stay on the read-only root"
+fi
+
+for m in dev proc sys run; do
+    mkdir -p "/sysroot/$m"
+    mount --move "/$m" "/sysroot/$m" || die "cannot move /$m"
+done
+say "switching to the system"
+exec switch_root /sysroot /usr/lib/systemd/systemd

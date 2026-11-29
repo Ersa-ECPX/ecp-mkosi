@@ -6,10 +6,10 @@
 # carries it to an installed system. Every file is labelled for SELinux for its merged path (an unlabelled sysext made
 # /usr unreadable to confined services). scripts/build runs this before building the installer profile.
 #
-#   scripts/build-installer-sysext [x86-64]
+#   scripts/build-installer-sysext ARCH
 set -euo pipefail
 cd "$(dirname "$0")/.."
-arch="${1:-x86-64}"
+arch="${1:?usage: scripts/build-installer-sysext ARCH   (scripts/build passes the device architecture)}"
 rpm="$(ls -1 mkosi.packages/foundation-installer-*.rpm 2>/dev/null | sort -V | tail -n 1 || true)"
 [[ -n "$rpm" ]] || { echo "no foundation-installer RPM; run scripts/build-foundation-package" >&2; exit 1; }
 # SELinux: files in a sysext keep the labels stored in the image, and an overlay shows the sysext's

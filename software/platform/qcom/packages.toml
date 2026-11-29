@@ -1,0 +1,47 @@
+# Userspace every Qualcomm phone SoC needs, after postmarketOS's soc-qcom packages (pmaports, read 2026-11-29).
+# kernel-firmware-qcom is in Tumbleweed but has no per-board files (the zap shader is in the device's own firmware package).
+# The rest is not in Tumbleweed: specs are in Ersa-ECPX/packages, built by scripts/build-rpms. Their services are not enabled yet.
+schema = 1
+
+[[group]]
+name = "qcom-firmware"
+source = "tumbleweed"
+why = "Qualcomm firmware from linux-firmware (the kernel's generic firmware set for Qualcomm SoCs)"
+packages = [
+  "kernel-firmware-qcom",
+]
+
+[[group]]
+name = "qcom-modem-services"
+source = "ecp"
+why = "Remote filesystem service for the modem (rmtfs), the QRTR name service (qrtr) and the TFTP server for the modem's firmware requests (tqftpserv); the modem user space of postmarketOS's soc-qcom-msm8953-modem"
+packages = [
+  "rmtfs",
+  "qrtr",
+  "tqftpserv",
+]
+
+[[group]]
+name = "qcom-firmware-loader"
+source = "ecp"
+why = "Loads firmware from the device's own partitions (modem, persist...) for the remote processors, as postmarketOS's msm-firmware-loader does"
+packages = [
+  "msm-firmware-loader",
+]
+
+[[group]]
+name = "qcom-voice-and-sim"
+source = "ecp"
+why = "Voice call audio (q6voiced) and SIM slot selection (msm-modem-uim-selection, built from the uim-selection part of msm-modem): used by every Qualcomm phone platform, not only MSM8953"
+packages = [
+  "q6voiced",
+  "msm-modem-uim-selection",
+]
+
+[[group]]
+name = "qcom-clock"
+source = "ecp"
+why = "swclock-offset: keeps the system time at an offset to an RTC that cannot be written, which many Qualcomm phones have; its purpose on rosy is not checked"
+packages = [
+  "swclock-offset",
+]
