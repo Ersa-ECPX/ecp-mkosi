@@ -97,6 +97,15 @@ packages = [
 ]
 
 [[group]]
+name = "power"
+source = "tumbleweed"
+why = "Battery and power state for GNOME and foundation: upower reads /sys/class/power_supply (the image had only libupower-glib, so no battery showed on any device), power-profiles-daemon provides the power modes."
+packages = [
+  "upower",
+  "power-profiles-daemon",
+]
+
+[[group]]
 name = "storage-tools"
 source = "tumbleweed"
 why = "Disks and storage: udisks2, filesystem tools for the filesystems the system creates and reads, archives."

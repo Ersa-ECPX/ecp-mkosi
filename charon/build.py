@@ -71,6 +71,8 @@ def command(dev, args, base, files=None, env=None, euid=None):
     euid = os.geteuid() if euid is None else euid
     includes = [f"--include={base}"]
     includes += [f"--include={base / rel / 'mkosi.conf.d' / '10-packages.conf'}" for rel in layers(dev)]
+    # a layer (common, architecture, platform, variant, device) can ship files for the image in its mkosi.extra/, general to specific
+    includes += [f"--extra-tree={dev.root / rel / 'mkosi.extra'}" for rel in layers(dev) if (dev.root / rel / "mkosi.extra").is_dir()]
     work = Path(env.get("ECP_WORK_DIR", "/tmp/ecp-work"))
     run = [] if euid == 0 or env.get("ECP_NO_SUDO") == "1" else ["sudo", "env", f"PATH={env.get('PATH', '')}",
                                                                          f"TMPDIR={work / 'tmp'}", f"XDG_CACHE_HOME={work / 'cache'}"]

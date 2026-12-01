@@ -1,0 +1,8 @@
+# openSUSE Tumbleweed for aarch64 is a separate repository (ports). Same alias as the x86-64 file `foundation` ships in
+# /usr/lib/foundation/repos.d, so this one replaces it on arm64 images.
+[opensuse-oss]
+name=openSUSE Tumbleweed (OSS)
+enabled=1
+baseurl=https://download.opensuse.org/ports/aarch64/tumbleweed/repo/oss/
+gpgkey=file:///usr/share/foundation/keys/opensuse.asc
+priority=99

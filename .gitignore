@@ -5,7 +5,6 @@
 dist/
 docs/wiki/
 /foundation/
-foundation/
 *.iso
 mkosi.branding/
 mkosi.builddir/
@@ -19,7 +18,6 @@ mkosi.pkgcache/
 mkosi.tools/
 mkosi.tools.manifest
 /packages/
-packages/
 __pycache__/
 *.qcow2
 *.raw

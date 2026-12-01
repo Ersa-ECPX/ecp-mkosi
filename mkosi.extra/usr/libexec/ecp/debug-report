@@ -1,0 +1,27 @@
+#!/bin/sh
+# One file with what is needed to debug a device: kernel log, sound, GPU, network, services. Run as root; prints the path.
+out="${1:-/var/tmp/ecp-debug-report.txt}"
+sec() { printf '\n===== %s =====\n' "$*"; }
+{
+  sec uname; uname -a; cat /etc/os-release
+  sec cmdline; cat /proc/cmdline
+  sec dmesg; dmesg
+  sec "failed units"; systemctl --failed --no-pager
+  sec "sound cards"; cat /proc/asound/cards; ls /proc/asound
+  sec "mixer controls"; amixer -c 0 contents 2>&1 | head -300
+  sec "pcm devices"; aplay -l 2>&1
+  sec modules; lsmod
+  sec "i2c devices"; for d in /sys/bus/i2c/devices/*; do echo "$d $(cat "$d/name" 2>/dev/null)"; done
+  sec "power supplies"; for d in /sys/class/power_supply/*; do echo "-- $d"; cat "$d/uevent" 2>/dev/null; done
+  sec "wifi and bluetooth"; ip -br link; rfkill list 2>&1; ls /sys/class/ieee80211 /sys/class/bluetooth 2>&1
+  sec "ssh and firewall"; systemctl status sshd --no-pager 2>&1 | head -15; ss -ltn; firewall-cmd --get-active-zones 2>&1
+  sec "graphics"; ls -l /dev/dri 2>&1
+  for u in $(loginctl list-users --no-legend | awk '{print $1}'); do
+    n=$(id -nu "$u"); sec "audio session of $n"
+    runuser -u "$n" -- env XDG_RUNTIME_DIR=/run/user/"$u" wpctl status 2>&1 | head -50
+    sec "user journal of $n"
+    journalctl -b _UID="$u" --no-pager -p warning 2>&1 | tail -80
+  done
+  sec "system journal (warnings)"; journalctl -b --no-pager -p warning | tail -200
+} > "$out" 2>&1
+echo "$out ($(wc -c < "$out") bytes)"

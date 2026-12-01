@@ -1,0 +1,8 @@
+# openSUSE Tumbleweed for x86-64. Same alias as the file `foundation` ships in /usr/lib/foundation/repos.d; stated here so each
+# architecture names its own repository.
+[opensuse-oss]
+name=openSUSE Tumbleweed (OSS)
+enabled=1
+baseurl=https://download.opensuse.org/tumbleweed/repo/oss/
+gpgkey=file:///usr/share/foundation/keys/opensuse.asc
+priority=99

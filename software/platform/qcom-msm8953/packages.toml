@@ -17,3 +17,11 @@ why = "ALSA UCM configuration of msm8953-mainline's alsa-ucm-conf fork, which ha
 packages = [
   "alsa-ucm-conf-msm8953",
 ]
+
+[[group]]
+name = "audio-tools"
+source = "tumbleweed"
+why = "aplay, amixer and alsaucm, to bring up and debug the sound card from a shell (the card's mixer controls and use cases)"
+packages = [
+  "alsa-utils",
+]
