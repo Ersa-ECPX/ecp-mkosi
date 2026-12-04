@@ -22,7 +22,7 @@ class Delivery(unittest.TestCase):
         from charon.registry import CharonError
         load()
         names = Device("pc-x86-64").provider("delivery").payload(Device("pc-x86-64"), "1.2.3")
-        self.assertEqual((names.archive, names.feed, names.root), ("ecp_1.2.3-x86_64.tar.zst", "latest-x86_64.json", "ecp_1.2.3.root-x86-64.raw"))
+        self.assertEqual((names.archive, names.feed, names.root), ("ecp_1.2.3-pc-x86-64.tar.zst", "latest-x86_64.json", "ecp_1.2.3.root-x86-64.raw"))
         with self.assertRaises(CharonError):
             Device("xiaomi-rosy").provider("delivery").payload(Device("xiaomi-rosy"), "1.2.3")
 

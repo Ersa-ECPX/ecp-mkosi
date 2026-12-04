@@ -13,7 +13,7 @@ class Payload:
     verity: str
     uki: str
     roothash: str
-    archive: str       # the update archive `foundation update install` reads
+    archive: str       # the update archive `foundation update install` reads: ecp_<version>-<device>.tar.zst (the model is in the name)
     feed: str          # the file the update window reads
     installer: str     # the installer medium, as released
     image_dir: str     # where mkosi writes the disk image and the installer medium (relative to the repository)
@@ -24,8 +24,8 @@ def payload_names(dev, version):
     arch, rpm = dev.get("arch", str), dev.get("build.rpm_arch", str)
     stem = f"ecp_{version}"
     return Payload(arch=arch, rpm_arch=rpm, root=f"{stem}.root-{arch}.raw", verity=f"{stem}.root-{arch}-verity.raw",
-                   uki=f"{stem}.efi", roothash=f"{stem}.roothash", archive=f"{stem}-{rpm}.tar.zst", feed=f"latest-{rpm}.json",
-                   installer=f"ecp-installer_{version}-{rpm}.raw.zst",
+                   uki=f"{stem}.efi", roothash=f"{stem}.roothash", archive=f"{stem}-{dev.codename}.tar.zst", feed=f"latest-{rpm}.json",
+                   installer=f"ecp-installer_{version}-{dev.codename}.raw.zst",
                    image_dir=f"out/{dev.codename}/image", root_dir=f"out/{dev.codename}/root")
 
 

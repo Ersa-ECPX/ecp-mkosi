@@ -49,7 +49,7 @@ rebuilds what is missing.
 
 ```
 scripts/build x86-64 --profile root --image-version 0.2.0
-scripts/make-update-archive 0.2.0 [--sign]       # dist/update/ecp_0.2.0-x86_64.tar.zst and latest-x86_64.json
+scripts/make-update-archive 0.2.0 [--sign]       # dist/update/ecp_0.2.0-pc-x86-64.tar.zst and latest-x86_64.json
 scripts/serve-update dist/update 8000            # QEMU guest: http://10.0.2.2:8000/
 ```
 

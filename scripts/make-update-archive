@@ -13,7 +13,7 @@ Reads  out/<device>/root/ecp_<version>.root-x86-64.raw[.zst]         (the root f
        out/<device>/root/ecp_<version>.roothash                      (the root hash; if absent it is read from the kernel image,
                                                                       which carries it as roothash= on its command line)
 Writes dist/update/latest-x86_64.json (the feed the updater window reads: version, file, size, sha256) and
-       dist/update/ecp_<version>-x86_64.tar.zst holding exactly: manifest.json (first), manifest.json.sig (with
+       dist/update/ecp_<version>-pc-x86-64.tar.zst holding exactly: manifest.json (first), manifest.json.sig (with
 signature), uki.efi, root.erofs, verity.img (the small kernel image comes first so the installer can read it before the images). The manifest names the root hash and the size and SHA-256 of the three files. The manifest is what is signed and names the size and SHA-256 of the two big files.
 By default it signs with the keys of scripts/security-dir: the public TEST keys in build/security/testkeys, or your own when
 ECP_SECURITY_DIR is set or build/security/release exists (build/security/README.md). A system trusts a key only if its public half

@@ -15,6 +15,7 @@ designed to.
 | Manage it in a window | [deck](features/deck.md) |
 | Add software | [applications](features/applications.md), [repositories and bundles](features/repositories-and-bundles.md) |
 | Use the command line | [foundation-cli](features/foundation-cli.md) |
+| Understand how a device, its layers and its disk are described | [device-model](device-model.md), [charon](charon.md) |
 | Build an image, run tests | [building-and-testing](features/building-and-testing.md), [ota-test](ota-test.md) |
 | Know what each script does, or serve an update | [scripts](scripts.md) |
 | Change the code | [../foundation/README.md](../foundation/README.md) |
@@ -39,7 +40,7 @@ designed to.
 
 **Desktop:** [branding](features/branding.md) · [branding sources](branding.md)
 
-**Build:** [building and testing](features/building-and-testing.md)
+**Build:** [device model](device-model.md) · [Charon](charon.md) · [building and testing](features/building-and-testing.md) · [scripts](scripts.md)
 
 ## Known gaps
 

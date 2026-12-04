@@ -4,9 +4,10 @@ from ..registry import registry
 
 @registry.provides("layout", "gpt-repart")
 class GptRepart:
-    """Partition files are written by hand next to the device (devices/<codename>/mkosi.repart.*)."""
+    """The partitions are modelled in device.toml ([[storage.gpt.<layout>]], charon/gpt.py); this writes the systemd-repart files."""
     def files(self, dev, header):
-        return {}
+        from ..gpt import files
+        return files(dev, header)
 
 
 @registry.provides("layout", "android-super")

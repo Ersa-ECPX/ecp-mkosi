@@ -19,6 +19,10 @@
           "label": "Architecture overview"
         },
         {
+          "path": "docs/device-model.md",
+          "label": "Device model"
+        },
+        {
           "path": "docs/features/boot-and-slots.md",
           "label": "Boot and slots"
         },

@@ -37,23 +37,21 @@ def _field(rows: list[tuple[str, str]], label: str, data: dict, key: str, *, siz
         rows.append((label, f"`{value}`" if not size and not isinstance(data[key], bool) else str(value)))
 
 
+def _bytes(value):
+    from .gpt import parse_size
+    return parse_size(value, "size")
+
+
 def _partitions(data: dict) -> list[tuple[str, str, str]]:
     storage = data.get("storage", {})
     layout = data.get("layout", {})
     kind = layout.get("kind")
     rows = []
     if kind == "gpt-repart":
-        gpt = storage.get("gpt", {})
-        specs = (("esp_bytes", "ESP", "EFI boot files"),
-                 ("recovery_bytes", "Recovery", "Recovery image"),
-                 ("root_slot_bytes", "Root", "Read-only root image"),
-                 ("verity_slot_bytes", "Verity", "Root hash tree"),
-                 ("data_min_bytes", "Data", "Persistent data (minimum)"))
-        for key, name, purpose in specs:
-            if key not in gpt:
-                continue
-            slots = ("A", "B") if layout.get("mode") == "ab" and key in ("root_slot_bytes", "verity_slot_bytes") else ("",)
-            rows.extend((f"{name} {slot}".strip(), _size(gpt[key]), purpose) for slot in slots)
+        for part in storage.get("gpt", {}).get("system", []):
+            size = part.get("size") or part.get("min")
+            rows.append((f"`{part.get('label', part.get('name', '?'))}`", _size(_bytes(size)) if size else "as large as its contents",
+                         part.get("why", "").split(".")[0] or part.get("type", "")))
     elif kind == "android-partitions":
         parts = storage.get("partitions", {})
         specs = (("root", "Root image"), ("verity", "Root hash tree"),

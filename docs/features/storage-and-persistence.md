@@ -13,7 +13,7 @@ The OS is separated from what must survive updates (settings, data). Two root sl
 | `ECP-DATA` | the rest (at least 10 GiB) | btrfs | subvolumes `var` (at `/var`) and `home` (at `/home`) |
 
 The recovery size is inconsistent: `foundation/foundationd/backends/layout.py` says 2 GiB and
-`devices/pc-x86-64/mkosi.repart.system/05-recovery.conf` says 1G (a unit test fails on it, unresolved).
+the `recovery` partition in `[[storage.gpt.system]]` in `devices/pc-x86-64/device.toml` says 1G (a unit test fails on it, unresolved).
 
 - `/usr` and the rest of the root are read-only; an update replaces the image whole.
 - `/etc` is an overlay: the image's `/etc` is the lower layer, local changes (users, network, machine ID, SSH host keys) are

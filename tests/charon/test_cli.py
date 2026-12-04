@@ -18,7 +18,7 @@ class Cli(unittest.TestCase):
             self.assertIn("--profile root build", output)
 
     def test_plan_and_test_listing(self):
-        self.assertIn("layout files agree", self.run_charon("plan", "pc-x86-64"))
+        self.assertIn("partition model is consistent", self.run_charon("plan", "pc-x86-64"))
         self.assertIn("first-stage", self.run_charon("test", "--list"))
 
 

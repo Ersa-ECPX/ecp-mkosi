@@ -24,7 +24,7 @@ dtb_budget_bytes = 0            # memory reserved for the device tree by the boo
 partition_bytes = 0
 
 [layout]
-kind = "android-super"          # android-super | android-partitions | gpt-repart (see devices/pc-x86-64 and devices/xiaomi-rosy)
+kind = "android-super"          # android-super | android-partitions | gpt-repart (gpt-repart: model the disk as [[storage.gpt.system]] partitions, see devices/pc-x86-64 and docs/device-model.md)
 verity = true                   # a hash partition per root slot
 mode = "ab"                     # ab | staged | single
 image_max_bytes = 0             # the build fails above this; the slot is this size

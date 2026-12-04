@@ -2,7 +2,7 @@
 
   scripts/charon plan CODENAME [--json]
 
-Layout kinds: gpt-repart (sizes are checked against the repart files), android-super (slots inside `super`; prints the lpmake command) and
+Layout kinds: gpt-repart (the partitions are modelled in device.toml and rendered as repart files; sizes are checked there), android-super (slots inside `super`; prints the lpmake command) and
 android-partitions (existing partitions, no repartitioning). Exit status: 0 consistent, 1 does not fit or incomplete, 2 invalid.
 """
 import json
@@ -163,11 +163,11 @@ def validate(path, m):
             if not (isinstance(k, dict) and isinstance(k.get("name"), str) and isinstance(k.get("size_bytes"), int)):
                 fail("storage.super.keep entries need name (string) and size_bytes (integer)")
     else:
-        for key in ("esp_bytes", "recovery_bytes", "root_slot_bytes", "verity_slot_bytes", "data_min_bytes"):
-            if get(m, f"storage.gpt.{key}", int) <= 0:
-                fail(f"storage.gpt.{key} must be positive")
-        for key in ("system", "installer", "root"):
-            get(m, f"layout.repart.{key}", str)
+        from .gpt import layouts
+        try:
+            layouts(m, m["codename"])
+        except CharonError as error:
+            fail(str(error))
     if status != "template":
         for key in ("build.container_platform", "build.rpm_arch"):
             if not get(m, key, str):
@@ -263,44 +263,34 @@ def plan_partitions(m):
 
 
 def plan_gpt(path, m):
-    g = m["storage"]["gpt"]
-    want = {"ECP-ESP": (g["esp_bytes"], g["esp_bytes"]), "ECP-RECOVERY": (g["recovery_bytes"], g["recovery_bytes"]),
-            "ECP-DATA": (g["data_min_bytes"], None)}
-    if m["layout"]["verity"]:
-        want["ecp-verity-a"] = want["ecp-verity-b"] = (g["verity_slot_bytes"],) * 2
-    slots = ("a", "b") if m["layout"]["mode"] == "ab" else ("a",)
-    for x in slots:
-        want[f"ecp-root-{x}"] = (g["root_slot_bytes"],) * 2
+    """Check the `system` layout of storage.gpt: the root slots against the image limit, the hash partitions against the roots."""
+    from .gpt import layouts, verity_bytes as hash_area
+    parts = layouts(m, m["codename"])["system"]
+    roots = [p for p in parts if p["type"] == "root"]
+    hashes = {p.get("verity_match", "root"): p for p in parts if p.get("verity") == "hash"}
     problems = []
-    dirs = {k: path.parent / m["layout"]["repart"][k] for k in ("system", "installer", "root")}
-    for k, d in dirs.items():
-        if not d.is_dir():
-            problems.append(f"layout.repart.{k}: {rel(d)} is not a directory")
-    if dirs["system"].is_dir():
-        have = repart_partitions(dirs["system"])
-        for label, (lo, hi) in want.items():
-            if label not in have:
-                problems.append(f"{label} is not in {rel(dirs['system'])}")
-                continue
-            if have[label].get("SizeMinBytes") != lo:
-                problems.append(f"{label}: SizeMinBytes is {have[label].get('SizeMinBytes')}, device.toml says {lo}")
-            if have[label].get("SizeMaxBytes") != hi:
-                problems.append(f"{label}: SizeMaxBytes is {have[label].get('SizeMaxBytes')}, device.toml says {hi}")
-        for label in have.keys() - want.keys():
-            problems.append(f"{label} is in the layout but not described by device.toml")
-    if m["layout"]["image_max_bytes"] > g["root_slot_bytes"]:
+    slots = {"ab": 2, "staged": 1, "single": 1}[m["layout"]["mode"]]
+    if len(roots) != slots:
+        problems.append(f"layout.mode {m['layout']['mode']} needs {slots} root partition(s) in storage.gpt.system, found {len(roots)}")
+    unsized = [p["label"] for p in roots if p["max_bytes"] is None]
+    if unsized:
+        problems.append(f"root partition(s) without a size: {', '.join(unsized)}")
+    root_size = min((p["max_bytes"] for p in roots if p["max_bytes"]), default=0)
+    if m["layout"]["image_max_bytes"] > root_size:
         problems.append("layout.image_max_bytes is larger than the root slot")
-    need = verity_bytes(g["root_slot_bytes"]) if m["layout"]["verity"] else 0
-    if need > g["verity_slot_bytes"]:
-        problems.append(f"the hash partition ({g['verity_slot_bytes']}) is smaller than a full slot needs ({need})")
-    parts = [("ECP-ESP", g["esp_bytes"]), ("ECP-RECOVERY", g["recovery_bytes"])]
-    parts += [(f"ecp-root-{x}", g["root_slot_bytes"]) for x in slots]
-    if m["layout"]["verity"]:
-        parts += [(f"ecp-verity-{x}", g["verity_slot_bytes"]) for x in slots]
-    parts += [("ECP-DATA (minimum, grows)", g["data_min_bytes"])]
-    return {"kind": "gpt-repart", "partitions": parts, "minimum_disk": sum(sz for _, sz in parts),
-            "hash_needed": need, "image_max_bytes": m["layout"]["image_max_bytes"], "problems": problems,
-            "fits": not problems}
+    need = 0
+    for p in parts:
+        if p.get("verity") == "data" and p["max_bytes"]:
+            need = max(need, hash_area(p["max_bytes"]))
+            partner = hashes.get(p.get("verity_match", "root"))
+            if partner["min_bytes"] is not None and partner["min_bytes"] < hash_area(p["max_bytes"]):
+                problems.append(f"the hash partition {partner['label']} ({partner['min_bytes']}) is smaller than {p['label']} needs ({hash_area(p['max_bytes'])})")
+    if m["layout"]["verity"] and not hashes:
+        problems.append("layout.verity is true but storage.gpt.system has no verity hash partition")
+    listing = [(p["label"] + ("" if p["max_bytes"] else " (minimum, grows)"), p["max_bytes"] or p["min_bytes"] or 0) for p in parts if p["min_bytes"] or p["max_bytes"]]
+    return {"kind": "gpt-repart", "partitions": listing, "minimum_disk": sum(sz for _, sz in listing),
+            "hash_needed": need, "image_max_bytes": m["layout"]["image_max_bytes"], "root_slot_bytes": root_size,
+            "problems": problems, "fits": not problems}
 
 
 def lpmake(m, p):
@@ -377,11 +367,11 @@ def main(args):
         for n, sz in p["partitions"]:
             print(f"  {n:<26} {gib(sz) if sz >= (1 << 30) else f'{sz / MIB:.0f} MiB'}")
         print(f"  smallest disk              {gib(p['minimum_disk'])} plus the partition table")
-        print(f"  largest root image         {gib(p['image_max_bytes'])} (slot {gib(m['storage']['gpt']['root_slot_bytes'])})")
+        print(f"  largest root image         {gib(p['image_max_bytes'])} (slot {gib(p['root_slot_bytes'])})")
         for line in p["problems"]:
             print(f"  PROBLEM: {line}")
         if not [x for x in p["problems"] if "kernel.package" not in x] and p["fits"]:
-            print("  layout files agree with device.toml")
+            print("  partition model is consistent")
     print("  validated        " + ", ".join(f"{c} {'yes' if m['validated'][c] else 'no'}" for c in CHECKS))
     if kind == "android-super" and p["fits"]:
         print("\nlpmake (not run; check the result with lpdump):\n  " + lpmake(m, p))

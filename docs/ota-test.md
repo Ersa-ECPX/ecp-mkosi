@@ -8,7 +8,7 @@ To try the happy path by hand on an installed disk:
 
 ```
 scripts/serve-update dist/update 8000                                       # host
-foundation update install http://10.0.2.2:8000/ecp_0.2.0-x86_64.tar.zst --unsigned   # guest; first: foundation config set system.developer_mode true
+foundation update install http://10.0.2.2:8000/ecp_0.2.0-pc-x86-64.tar.zst --unsigned   # guest; first: foundation config set system.developer_mode true
 foundation reboot
 foundation status                                    # running 0.2.0, boot assessment good
 foundation slot boot a --once --yes                  # roll back for one boot

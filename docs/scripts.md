@@ -6,7 +6,7 @@ the answer to the question people ask most.
 
 ## Serving an update to a test machine
 
-An update is one archive (`ecp_<version>-x86_64.tar.zst`) plus a small feed file (`latest-x86_64.json`) that says it exists.
+An update is one archive (`ecp_<version>-pc-x86-64.tar.zst`) plus a small feed file (`latest-x86_64.json`) that says it exists.
 
 1. **Build the root image with a version higher than the installed one** (an older or equal version is refused without `--force`):
 
@@ -21,7 +21,7 @@ An update is one archive (`ecp_<version>-x86_64.tar.zst`) plus a small feed file
    scripts/make-update-archive 1.0.3 --no-sign   # unsigned
    ```
 
-   This writes `dist/update/ecp_1.0.3-x86_64.tar.zst` and `dist/update/latest-x86_64.json`.
+   This writes `dist/update/ecp_1.0.3-pc-x86-64.tar.zst` and `dist/update/latest-x86_64.json`.
 
 3. **Serve the folder** on the host's loopback (a QEMU guest on the default network sees it as `10.0.2.2`):
 
@@ -32,7 +32,7 @@ An update is one archive (`ecp_<version>-x86_64.tar.zst`) plus a small feed file
 4. **In the guest**, either install the archive directly:
 
    ```
-   foundation update install http://10.0.2.2:8000/ecp_1.0.3-x86_64.tar.zst
+   foundation update install http://10.0.2.2:8000/ecp_1.0.3-pc-x86-64.tar.zst
    foundation reboot
    ```
 

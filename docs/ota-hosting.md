@@ -15,7 +15,7 @@ check then rejects. They can also offer an older signed version; an install refu
 The rest of this page compares other places to host.
 
 A host needs only plain HTTPS downloads at a stable URL: `latest-<arch>.json` and one archive per version
-(`ecp_<version>-x86_64.tar.zst`, about 1.9 GB compressed). Check current prices and limits before choosing.
+(`ecp_<version>-pc-x86-64.tar.zst`, about 1.9 GB compressed). Check current prices and limits before choosing.
 
 | Option | Notes |
 | --- | --- |
