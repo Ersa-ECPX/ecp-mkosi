@@ -1,0 +1,13 @@
+# Selected by `security.tpm = "tpm2"` in device.toml: what systemd needs to seal keys to, and read, a TPM 2.0.
+schema = 1
+
+[[group]]
+name = "tpm2"
+source = "tumbleweed"
+why = "The TPM libraries are loaded by systemd only when needed (without them systemd-cryptenroll says \"partial\"); libtss2-tcti-device0 talks to /dev/tpmrm0 (without it systemd-cryptenroll fails with a misleading \"AES-128-CFB missing?\"); the TPM tools read PCRs when something must be debugged."
+packages = [
+  "tpm2-0-tss",
+  "libtss2-tcti-device0",
+  "libtss2-tctildr0",
+  "tpm2.0-tools",
+]

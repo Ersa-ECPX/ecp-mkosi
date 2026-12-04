@@ -126,6 +126,10 @@ def _page(codename: str, data: dict, packages: dict | None) -> str:
     software_paths = ["software/common"]
     if data.get("arch"):
         software_paths.append(f"software/{data['arch']}")
+    if data.get("boot", {}).get("method"):
+        software_paths.append(f"software/boot/{data['boot']['method']}")
+    if data.get("security", {}).get("tpm", "none") != "none":
+        software_paths.append(f"software/tpm/{data['security']['tpm']}")
     software_paths.extend(f"software/platform/{platform}" for platform in software.get("platforms", []))
     if software.get("variant"):
         software_paths.append(f"software/{software['variant']}")

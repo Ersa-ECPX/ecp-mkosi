@@ -37,8 +37,8 @@ class Packages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "devices" / "sample").mkdir(parents=True)
-            (root / "devices" / "sample" / "device.toml").write_text('arch = "arch"\n[software]\nvariant = "variant"\n')
-            for rel in ("software/common", "software/arch", "software/variant", "devices/sample"):
+            (root / "devices" / "sample" / "device.toml").write_text('arch = "arch"\n[boot]\nmethod = "boot"\n[security]\ntpm = "none"\n[software]\nvariant = "variant"\n')
+            for rel in ("software/common", "software/arch", "software/boot/boot", "software/variant", "devices/sample"):
                 path = root / rel
                 path.mkdir(parents=True, exist_ok=True)
                 path.joinpath("packages.toml").write_text('schema = 1\n')
@@ -47,6 +47,20 @@ class Packages(unittest.TestCase):
             (root / "software/arch/packages.toml").write_text(duplicate)
             with self.assertRaisesRegex(CharonError, "same is listed in both common and arch"):
                 render(Device("sample", root))
+
+    def test_boot_method_and_tpm_select_layers(self):
+        from charon.packages import layers
+        pc, phone = Device("pc-x86-64"), Device("xiaomi-rosy")
+        self.assertIn("software/boot/uefi", layers(pc))
+        self.assertIn("software/tpm/tpm2", layers(pc))
+        self.assertIn("software/boot/lk2nd", layers(phone))
+        self.assertFalse([x for x in layers(phone) if x.startswith("software/tpm/")])
+
+    def test_boot_counter_comes_from_device_toml(self):
+        from charon.render import render as render_device
+        files = render_device(Device("pc-x86-64"))
+        self.assertEqual(files["mkosi.extra/etc/kernel/tries"], f"{Device('pc-x86-64').get('boot.tries')}\n")
+        self.assertNotIn("mkosi.extra/etc/kernel/tries", render_device(Device("xiaomi-rosy")))
 
 
 if __name__ == "__main__":

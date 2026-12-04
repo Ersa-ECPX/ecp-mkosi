@@ -15,6 +15,7 @@ class Boot:
     split: list = field(default_factory=list)          # SplitArtifacts of the update image
     installer_split: list = None                       # of the installer medium; None: no installer profile
     el_torito: bool = True
+    extra: dict = field(default_factory=dict)          # files for the image, generated from device.toml: path in the image -> content
 
 
 @registry.provides("boot", "uefi")
@@ -28,7 +29,9 @@ class Uefi:
             raise CharonError("boot.tries must be a positive integer")
         b = Boot(content=["Bootable=yes", "Bootloader=systemd-boot", "UnifiedKernelImages=unsigned",
                           f"UnifiedKernelImageFormat={image_id[1]}_%v+{tries}"],
-                 split=["uki", "partitions"], installer_split=["uki"])
+                 split=["uki", "partitions"], installer_split=["uki"],
+                 # kernel-install's initial boot counter: the same number as in the kernel image's name above
+                 extra={"etc/kernel/tries": f"{tries}\n"})
         if secure:
             b.validation = ["SecureBoot=yes", f"SecureBootKey={KEY}", f"SecureBootCertificate={CRT}", "SecureBootAutoEnroll=yes"]
             if tpm != "none":

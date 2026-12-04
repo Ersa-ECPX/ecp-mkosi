@@ -68,8 +68,6 @@ The rule is that no platform value lives in the build runner or the base `mkosi.
 
 - **Disk layout.** The sizes, labels and partition types are written by hand in `devices/pc-x86-64/mkosi.repart.*`. `device.toml` describes the normal layout and `scripts/charon plan` fails if they disagree, but the files are not generated from it, and the installer and update-payload layouts have values (the installer's 512 MiB ESP, for example) that `device.toml` does not hold at all.
 - **Release and update tooling** names the architecture in code: `stage-payload`, `make-update-archive` (an arch table and `--arch x86-64`), `publish-feed` (`ARCH = "x86_64"` and the feed name `latest-x86_64.json`, which `foundation` reads), `release`, and the file names `root-x86-64.raw`. They serve the PC only.
-- **Boot assessment files** in `mkosi.extra/`: `etc/kernel/tries` (3, the same number as `[boot] tries`) and the `ecp-trial-*` units are UEFI boot-counting pieces that every device would receive.
-- **Packages in `software/common`** that are not common: `systemd-boot` and `systemd-ukify` (UEFI), and the TPM packages (a phone has no TPM).
 - **QEMU scripts** (`scripts/qemu-*`) retain architecture and firmware paths in their internals; Charon selects suites per device without rewriting those scripts.
 
 ## Status

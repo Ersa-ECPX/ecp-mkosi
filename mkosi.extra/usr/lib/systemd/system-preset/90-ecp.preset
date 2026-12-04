@@ -3,7 +3,6 @@ enable NetworkManager.service
 enable gdm.service
 enable serial-getty@ttyS0.service
 enable tmp.mount
-enable systemd-boot-check-no-failures.service
 enable bluetooth.service
 enable firewalld.service
 enable systemd-sysext.service
@@ -13,13 +12,3 @@ enable foundation-bundles-select.service
 enable foundation-bundles-refresh.service
 enable foundation-autoupdate.timer
 enable foundation-default-apps.service
-# Qualcomm phones (units exist only where the packages are installed): the firmware of the phone's own partitions (the Wi-Fi calibration
-# file is on persist), the modem's remote file system and TFTP service, and the time offset for an RTC that cannot be written.
-enable msm-firmware-loader.service
-enable msm-firmware-loader-unpack.service
-enable rmtfs.service
-enable tqftpserv.service
-enable tqftpserv-populate-readwrite.service
-enable msm-modem-uim-selection.service
-enable swclock-offset-boot.service
-enable swclock-offset-shutdown.service

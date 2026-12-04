@@ -1,4 +1,4 @@
-# Packages every Ersa Compute Platform image has, whatever the device or the shell: boot and update tools, the base system,
+# Packages every Ersa Compute Platform image has, whatever the device, boot method or shell: update tools, the base system,
 # networking, audio, storage, security, diagnostics, fonts, and the foundation management tools.
 # `scripts/charon packages <device>` renders mkosi.conf.d/10-packages.conf under out/config/; edit this file.
 # A package belongs in exactly one list: common, one variant (desktop, mobile), or a device.
@@ -7,13 +7,11 @@ schema = 1
 [[group]]
 name = "boot-and-update"
 source = "tumbleweed"
-why = "Early boot and the A/B update tools (systemd-sysupdate ships in systemd-experimental; systemd-repart, bootctl and systemd-bless-boot are in udev)."
+why = "Early boot and the A/B update tools (the boot loader tools are in software/boot/<method>; systemd-sysupdate ships in systemd-experimental; systemd-repart, bootctl and systemd-bless-boot are in udev)."
 packages = [
   "systemd",
   "systemd-experimental",
   "udev",
-  "systemd-boot",
-  "systemd-ukify",
   "openSUSE-release",
 ]
 
@@ -174,15 +172,11 @@ packages = [
 ]
 
 [[group]]
-name = "encryption-and-tpm"
+name = "encryption"
 source = "tumbleweed"
-why = "Disk encryption: cryptsetup shows a volume's key slots (Deck, support); the TPM libraries are loaded by systemd only when needed (without them systemd-cryptenroll says \"partial\"); libtss2-tcti-device0 talks to /dev/tpmrm0 (without it systemd-cryptenroll fails with a misleading \"AES-128-CFB missing?\"); the TPM tools read PCRs when something must be debugged."
+why = "Disk encryption: cryptsetup shows a volume's key slots (Deck, support). The TPM parts are in software/tpm/<security.tpm>."
 packages = [
   "cryptsetup",
-  "tpm2-0-tss",
-  "libtss2-tcti-device0",
-  "libtss2-tctildr0",
-  "tpm2.0-tools",
 ]
 
 [[group]]

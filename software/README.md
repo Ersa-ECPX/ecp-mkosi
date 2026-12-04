@@ -3,10 +3,12 @@
 What goes into an image, apart from the kernel and hardware firmware (those are the device's, `devices/<codename>/packages.toml`).
 
 ```
-software/common/packages.toml           every image: boot and update tools, base system, networking, audio, storage, TPM and encryption,
+software/common/packages.toml           every image: update tools, base system, networking, audio, storage, encryption,
                                         diagnostics, fonts, and the foundation tools (foundation, foundationd, foundation-deck)
 software/x86-64/packages.toml           packages that exist only for x86-64 (CPU microcode, Intel's VA-API driver)
 software/arm64/packages.toml            packages that exist only for arm64 (none known yet)
+software/boot/<method>/                the boot method's (`boot.method`) packages and files: uefi has systemd-boot, ukify and the boot assessment units
+software/tpm/<kind>/                    what `security.tpm` needs (none: no layer)
 software/platform/qcom/                 userspace every Qualcomm phone SoC needs (firmware set, modem services, firmware loader)
 software/platform/qcom-msm8953/         the MSM8953 / SDM450 / SDM632 family: kernel, audio configuration, SoC user space
 software/desktop/packages.toml          the GNOME desktop, GNOME and developer applications, multimedia, fonts for every script
@@ -15,8 +17,9 @@ devices/<codename>/packages.toml        what is specific to one board (its firmw
 ```
 
 A build of a device uses these lists **in this order**, resolved in one place (`scripts/charon build <device> --dry-run`):
-`software/common`, `software/<arch>` (the `arch` value of `device.toml`, as it is written there), `software/platform/<name>` for
-each name in `[software] platforms` (general to specific), `software/<variant>` (`[software] variant`), then `devices/<codename>`. A
+`software/common`, `software/<arch>` (the `arch` value of `device.toml`, as it is written there), `software/boot/<boot.method>`, `software/tpm/<security.tpm>` (unless `none`), `software/platform/<name>` for
+each name in `[software] platforms` (general to specific), `software/<variant>` (`[software] variant`), then `devices/<codename>`. A layer's `mkosi.extra/` is
+copied into the image in the same order. A
 package belongs in exactly one of them; Charon refuses duplicates. Lists only add: a later list cannot remove an earlier one's package
 except with `[[remove]]`.
 

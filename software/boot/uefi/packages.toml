@@ -1,0 +1,12 @@
+# Selected by `boot.method = "uefi"`: the boot loader and the tools that build and bless the signed kernel image. The boot-assessment
+# units (boot counting, fallback to the other slot) are in mkosi.extra/ of this layer; the boot counter is generated from `boot.tries`.
+schema = 1
+
+[[group]]
+name = "uefi-boot"
+source = "tumbleweed"
+why = "systemd-boot starts the kernel image with a boot counter; systemd-ukify builds the unified kernel image."
+packages = [
+  "systemd-boot",
+  "systemd-ukify",
+]

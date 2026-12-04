@@ -1,0 +1,3 @@
+# Selected by `boot.method = "lk2nd"`: the boot loader (lk2nd) is flashed to the device, not installed, and the kernel image is a
+# fastboot boot image, so this method installs nothing.
+schema = 1

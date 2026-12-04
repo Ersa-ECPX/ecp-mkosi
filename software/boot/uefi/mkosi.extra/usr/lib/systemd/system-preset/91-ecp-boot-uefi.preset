@@ -1,0 +1,2 @@
+# Boot assessment: report failed units once the graphical target is up (the other pieces are pulled in by the drop-ins in this layer).
+enable systemd-boot-check-no-failures.service

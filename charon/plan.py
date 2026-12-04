@@ -111,6 +111,12 @@ def validate(path, m):
     arch = get(m, "arch", str)
     if not (ROOT / "software" / arch / "packages.toml").is_file():
         fail(f"arch {arch!r}: software/{arch}/packages.toml does not exist, so no software list is defined for it")
+    method = m["boot"]["method"]
+    if not (ROOT / "software" / "boot" / method / "packages.toml").is_file():
+        fail(f"boot.method {method!r}: software/boot/{method}/packages.toml does not exist")
+    tpm = m.get("security", {}).get("tpm", "none")
+    if tpm != "none" and not (ROOT / "software" / "tpm" / tpm / "packages.toml").is_file():
+        fail(f"security.tpm {tpm!r}: software/tpm/{tpm}/packages.toml does not exist")
     if get(m, "layout.image_max_bytes", int) < 0:
         fail("layout.image_max_bytes must not be negative")
     get(m, "layout.verity", bool)
