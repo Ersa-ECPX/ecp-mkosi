@@ -1,4 +1,4 @@
-.TH CHARON 1 "2026-11-29" "Ersa Compute Platform" "Ersa Compute Platform"
+.TH CHARON 1 "2026-12-04" "Ersa Compute Platform" "Ersa Compute Platform"
 .SH NAME
 charon \- build Ersa Compute Platform images
 .SH SYNOPSIS
@@ -244,6 +244,33 @@ Examples:
 .br
 .nf
 charon prepare xiaomi\-rosy
+.fi
+.TP
+.B payload
+print the release file names of a device.
+.PP
+The update archive, feed and installer names, and the files of the `root` profile build they are made from, all derived from
+the device (architecture, build.rpm_arch). With no DEVICE the only device delivered as a disk image is used. For the release
+scripts: \-\-field NAME prints one value.
+.RS
+.TP
+.B \-\-device DEVICE|ARCH
+a device codename or an architecture (default: the only disk\-image device)
+.RE
+.RS
+.TP
+.B \-\-field NAME
+print only this value
+.RE
+.PP
+Examples:
+.br
+.nf
+charon payload pc\-x86\-64 0.1.2
+.fi
+.br
+.nf
+charon payload pc\-x86\-64 0.1.2 \-\-field archive
 .fi
 .TP
 .B includes

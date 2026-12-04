@@ -4,15 +4,16 @@
 #   scripts/release 0.1.1                # build the installer image and the update, upload them to the release v0.1.1
 #   scripts/release 0.1.1 --draft        # create the release as a draft (review it on GitHub, then publish)
 #   scripts/release 0.1.1 --no-build     # reuse the images already in mkosi.output/ (and mkosi.output/root/); the update archive is packed again
+#   scripts/release 0.1.1 --device DEVICE  # the device to release (default: the only disk-image device; file names come from it)
 #   scripts/release 0.1.1 --sign         # sign the update with the GPG key in $ECP_SIGN_KEY (scripts/make-image-signing-key)
 #
 # What it makes (everything lands in dist/release/<version>/ and is uploaded):
-#   ecp-installer_<v>-x86_64.raw.zst[.partNN]   the installer medium (write it to a USB drive or boot it in QEMU)
-#   ecp_<v>-x86_64.tar.zst                      the update `foundation update install` takes
+#   ecp-installer_<v>-<arch>.raw.zst[.partNN]   the installer medium (write it to a USB drive or boot it in QEMU)
+#   ecp_<v>-<arch>.tar.zst                      the update `foundation update install` takes
 #   SHA256SUMS
 # GitHub allows 2 GiB per release file, so the installer is split into .partNN files when it is larger than the part limit (the update
 # archive is never split):
-#   cat ecp-installer_<v>-x86_64.raw.zst.part* | zstd -d > ecp-installer_<v>.raw
+#   cat ecp-installer_<v>-<arch>.raw.zst.part* | zstd -d > ecp-installer_<v>.raw
 #
 # It needs mkosi (see scripts/build), zstd and an authenticated `gh`. The sources it compiles are cloned by
 # scripts/prepare-build (via scripts/fetch-sources). The update is signed only with --sign; without it, install
@@ -22,15 +23,18 @@ cd "$(dirname "$0")/.."
 
 version="${1:-}"; shift || true
 [[ "$version" =~ ^[0-9]+(\.[0-9]+)*([.+-][A-Za-z0-9.]+)?$ ]] || { echo "usage: scripts/release VERSION [--draft] [--no-build]" >&2; exit 2; }
-draft=() ; build=1; sign=()
+draft=() ; build=1; sign=(); device=()
 for arg in "$@"; do
   case "$arg" in
     --draft) draft=(--draft) ;;
     --no-build) build=0 ;;
     --sign) sign=(--sign) ;;
+    --device=*) device=(--device "${arg#--device=}") ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
+names() { scripts/charon payload "$version" "${device[@]}" --field "$1"; }
+target="$(names device)"; archive_name="$(names archive)"; installer_name="$(names installer)"
 for tool in zstd gh git; do command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 1; }; done
 if [[ "$(scripts/security-dir --kind)" == test ]]; then
   echo "the signing keys are the public TEST keys (build/security/testkeys); a release must use your own." >&2
@@ -46,20 +50,20 @@ if (( build )); then
   export ECP_REQUIRE_SB_KEY=1          # a release is signed with the real Secure Boot key, never a development one
   # The root image first: its build downloads selinux-policy-targeted into mkosi's cache, and the installer's
   # sysext (scripts/build-installer-sysext) takes the SELinux file labels from that package.
-  scripts/build x86-64 --profile root --image-version "$version"
-  scripts/build x86-64 --profile installer --image-version "$version"
+  scripts/build "$target" --profile root --image-version "$version"
+  scripts/build "$target" --profile installer --image-version "$version"
 fi
 # always (re)pack the update from mkosi.output/root: --sign must apply even when the images were built earlier (--no-build)
-scripts/make-update-archive "$version" "${sign[@]}" >/dev/null
+scripts/make-update-archive "$version" --device "$target" "${sign[@]}" >/dev/null
 
 out="dist/release/$version"
 rm -rf "$out"; mkdir -p "$out"
 installer="mkosi.output/ecp-installer_${version}.raw"
-update="dist/update/ecp_${version}-x86_64.tar.zst"
+update="dist/update/$archive_name"
 for f in "$installer" "$update"; do [[ -f "$f" ]] || { echo "missing $f" >&2; exit 1; }; done
 
 echo "compressing the installer image ..." >&2
-zstd -T0 -10 -q -f -o "$out/ecp-installer_${version}-x86_64.raw.zst" "$installer"
+zstd -T0 -10 -q -f -o "$out/$installer_name" "$installer"
 cp --reflink=auto "$update" "$out/"
 # Files are split into parts of at most ECP_RELEASE_PART_MB (default 1900: GitHub allows 2 GiB per file; a smaller value makes each
 # upload shorter, which helps on a slow connection). The checksum of the WHOLE file is taken before it is split and kept in
@@ -68,7 +72,7 @@ limit=$(( ${ECP_RELEASE_PART_MB:-1900} * 1024 * 1024 ))
 wholes="$out/.whole-sums"; : > "$wholes"
 # Only the installer is split. The update archive stays ONE file: the update window downloads it from a single address, and
 # `foundation update install` takes one file. GitHub cannot host a file over 2 GiB, so a larger update is an error, not a split.
-if (( $(stat -c %s "$out/ecp_${version}-x86_64.tar.zst") > 2000 * 1024 * 1024 )); then
+if (( $(stat -c %s "$out/$archive_name") > 2000 * 1024 * 1024 )); then
   echo "the update archive is larger than GitHub's 2 GiB limit per file; it needs another place to be hosted (docs/ota-hosting.md)" >&2
   exit 1
 fi
@@ -93,8 +97,8 @@ ls -la "$out" >&2
 if (( ${#sign[@]} )); then how=" (signed: the system checks the signature)"; else how=" (not signed: add --unsigned)"; fi
 notes="Early preview of the Ersa Compute Platform ${version}. Tested in virtual machines only (QEMU/KVM, UEFI); real hardware is untested.
 
-- ecp-installer_${version}-x86_64.raw.zst: the installer medium (boot it in a VM, or write it to a USB drive).
-- ecp_${version}-x86_64.tar.zst: an update for an installed system: \`foundation update install FILE\`${how}.
+- ${installer_name}: the installer medium (boot it in a VM, or write it to a USB drive).
+- ${archive_name}: an update for an installed system: \`foundation update install FILE\`${how}.
 - Files larger than 2 GiB are split: \`cat FILE.partNN... | zstd -d > image.raw\`.
 Check downloads against SHA256SUMS (the merged file has a line there too: \`sha256sum -c SHA256SUMS --ignore-missing\`)${sign[@]:+, and SHA256SUMS against its signature SHA256SUMS.asc: \`gpg --verify SHA256SUMS.asc SHA256SUMS\`, with the Ersa image update key (fingerprint 3E08941D813471EA2EA509A2245AECF0314C00D5)}."
 # The release is created empty and the files are uploaded one by one, each retried: a 1.7 GB request on a slow connection can be

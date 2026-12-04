@@ -160,5 +160,5 @@ def build(target, args, dry_run=False):
     env = dict(os.environ, TMPDIR=str(work / "tmp"), XDG_CACHE_HOME=str(work / "cache"))
     if profile_installer(args):
         subprocess.run([str(dev.root / "scripts/build-installer-sysext"), dev.get("arch", str)], cwd=dev.root, check=True)
-        subprocess.run([str(dev.root / "scripts/stage-payload"), image_version(args, dev.root)], cwd=dev.root, check=True)
+        subprocess.run([str(dev.root / "scripts/stage-payload"), image_version(args, dev.root), dev.codename], cwd=dev.root, check=True)
     subprocess.run(cmd, cwd=dev.root, env=env, check=True)

@@ -67,7 +67,7 @@ For `xiaomi-rosy` (`android-partitions`, boot method `lk2nd`): `scripts/build xi
 The rule is that no platform value lives in the build runner or the base `mkosi.conf` (AGENTS.md). Charon resolves architecture, variant, boot method, kernel command line, initrd modules, Secure Boot, TPM, delivery and package lists through the device manifest. Remaining violations, found by searching the repository on 2026-11-29:
 
 - **Disk layout.** The sizes, labels and partition types are written by hand in `devices/pc-x86-64/mkosi.repart.*`. `device.toml` describes the normal layout and `scripts/charon plan` fails if they disagree, but the files are not generated from it, and the installer and update-payload layouts have values (the installer's 512 MiB ESP, for example) that `device.toml` does not hold at all.
-- **Release and update tooling** names the architecture in code: `stage-payload`, `make-update-archive` (an arch table and `--arch x86-64`), `publish-feed` (`ARCH = "x86_64"` and the feed name `latest-x86_64.json`, which `foundation` reads), `release`, and the file names `root-x86-64.raw`. They serve the PC only.
+- **Release and update tooling** takes its file names and architecture from the device (`charon payload`, the delivery provider's `payload()`), but still builds only the PC's kind of update: a verity root with a kernel image. A device with a staged layout has no update archive (its provider says so). The PC's QEMU suites remain separate.
 - **QEMU scripts** (`scripts/qemu-*`) retain architecture and firmware paths in their internals; Charon selects suites per device without rewriting those scripts.
 
 ## Status

@@ -1,6 +1,29 @@
 """Image delivery artifacts. These providers never write to a device."""
+from dataclasses import dataclass
 from pathlib import Path
 from ..registry import CharonError, registry
+
+
+@dataclass(frozen=True)
+class Payload:
+    """The names of an image's release files, all derived from the device (never written into a script)."""
+    arch: str          # the architecture as mkosi names it in output files (device.toml arch), e.g. root-<arch>.raw
+    rpm_arch: str      # the architecture as the running system and the update feed name it (build.rpm_arch)
+    root: str          # mkosi output (root profile): the root filesystem, its dm-verity tree, the kernel image, the root hash
+    verity: str
+    uki: str
+    roothash: str
+    archive: str       # the update archive `foundation update install` reads
+    feed: str          # the file the update window reads
+    installer: str     # the installer medium, as released
+
+
+def payload_names(dev, version):
+    arch, rpm = dev.get("arch", str), dev.get("build.rpm_arch", str)
+    stem = f"ecp_{version}"
+    return Payload(arch=arch, rpm_arch=rpm, root=f"{stem}.root-{arch}.raw", verity=f"{stem}.root-{arch}-verity.raw",
+                   uki=f"{stem}.efi", roothash=f"{stem}.roothash", archive=f"{stem}-{rpm}.tar.zst", feed=f"latest-{rpm}.json",
+                   installer=f"ecp-installer_{version}-{rpm}.raw.zst")
 
 
 @registry.provides("delivery", "fastboot-bundle")
@@ -12,11 +35,17 @@ class FastbootBundle:
     def deliver(self, dev):
         self.bundle(dev)
 
+    def payload(self, dev, version):
+        raise CharonError(f"{dev.codename} is delivered as a fastboot bundle; it has no update archive (updates are staged by the device's own layout)")
+
 
 @registry.provides("delivery", "disk-image")
 class DiskImage:
     def bundle(self, dev, output=None, debug=False):
         raise CharonError(f"{dev.codename} uses a disk image and has no separate boot files")
+
+    def payload(self, dev, version):
+        return payload_names(dev, version)
 
     def deliver(self, dev):
         images = sorted(p for p in (dev.root / "mkosi.output").glob("*.raw*")

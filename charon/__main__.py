@@ -172,10 +172,38 @@ COMMANDS = {
     "prepare": ("build what must exist before mkosi runs",
                 "Branding, the splash and foundation packages, fetched sources and the compiled RPMs the device's lists need. `build` does this first.",
                 ["charon prepare xiaomi-rosy"]),
+    "payload": ("print the release file names of a device",
+                "The update archive, feed and installer names, and the files of the `root` profile build they are made from, all derived from\n"
+                "the device (architecture, build.rpm_arch). With no DEVICE the only device delivered as a disk image is used. For the release\n"
+                "scripts: --field NAME prints one value.",
+                ["charon payload pc-x86-64 0.1.2", "charon payload pc-x86-64 0.1.2 --field archive"]),
     "includes": ("print the package-list --include arguments of a device",
                  "For scripts that run mkosi themselves. Paths are relative to /work, the repository inside the container.",
                  ["charon includes xiaomi-rosy"]),
 }
+
+
+def cmd_payload(a):
+    from .build import resolve
+    from .device import Device, all_devices
+    from .providers import load
+    load()
+    if a.device:
+        dev = resolve(a.device)
+    else:
+        disks = [n for n in all_devices() if Device(n).get("delivery.method", str) == "disk-image"]
+        if len(disks) != 1:
+            raise CharonError(f"name the device (--device): disk-image devices are {', '.join(disks) or 'none'}")
+        dev = Device(disks[0])
+    names = dev.provider("delivery").payload(dev, a.version)
+    values = {"device": dev.codename, **vars(names)}
+    if a.field:
+        if a.field not in values:
+            raise CharonError(f"no field {a.field!r} (fields: {', '.join(values)})")
+        print(values[a.field])
+    else:
+        for key, value in values.items():
+            print(f"{key}={value}")
 
 
 def build_parser():
@@ -233,6 +261,11 @@ def build_parser():
         helper = add(name)
         helper.add_argument("target", metavar="DEVICE|ARCH", help="a device codename, or an architecture")
         helper.set_defaults(fn=action)
+    py = add("payload")
+    py.add_argument("version", metavar="VERSION")
+    py.add_argument("--device", metavar="DEVICE|ARCH", help="a device codename or an architecture (default: the only disk-image device)")
+    py.add_argument("--field", metavar="NAME", help="print only this value")
+    py.set_defaults(fn=cmd_payload)
     h = sub.add_parser("help", help="show the help of a command", description="Show the help of a command (same as COMMAND --help).")
     h.add_argument("topic", metavar="COMMAND", nargs="?")
     h.set_defaults(fn=None)

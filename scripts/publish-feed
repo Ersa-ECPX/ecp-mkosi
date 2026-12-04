@@ -22,7 +22,6 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ARCH = "x86_64"
 FEED_TAG = "updates"
 
 
@@ -33,10 +32,13 @@ def gh(*args, check=True):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("version")
+    parser.add_argument("--device", help="device codename or architecture (default: the only disk-image device)")
     parser.add_argument("--repo")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    name = f"ecp_{args.version}-{ARCH}.tar.zst"
+    command = [os.path.join(ROOT, "scripts", "charon"), "payload", args.version] + (["--device", args.device] if args.device else [])
+    names = dict(line.split("=", 1) for line in subprocess.run(command, check=True, capture_output=True, text=True).stdout.splitlines())
+    name, arch, feed_name = names["archive"], names["rpm_arch"], names["feed"]
     archive = next((p for p in (os.path.join(ROOT, "dist", "release", args.version, name), os.path.join(ROOT, "dist", "update", name))
                     if os.path.isfile(p)), None)
     if archive is None:
@@ -50,12 +52,12 @@ def main():
     with open(archive, "rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
-    feed = {"version": args.version, "arch": ARCH, "size": os.path.getsize(archive), "sha256": digest.hexdigest(),
+    feed = {"version": args.version, "arch": arch, "size": os.path.getsize(archive), "sha256": digest.hexdigest(),
             "file": f"https://github.com/{repo}/releases/download/{tag}/{name}"}
     text = json.dumps(feed, indent=2) + "\n"
     if args.dry_run:
         print(text, end="")
-        print(f"would upload it as latest-{ARCH}.json to the release '{FEED_TAG}' of {repo} (created if it does not exist)")
+        print(f"would upload it as {feed_name} to the release '{FEED_TAG}' of {repo} (created if it does not exist)")
         print(f"ota.url = https://github.com/{repo}/releases/download/{FEED_TAG}")
         return
     release = gh("release", "view", tag, "-R", repo, "--json", "isDraft", "-q", ".isDraft", check=False)
@@ -65,16 +67,16 @@ def main():
         sys.exit(f"the release {tag} is still a draft: publish it first, or nobody can download the archive the feed points at")
     if gh("release", "view", FEED_TAG, "-R", repo, check=False).returncode != 0:
         gh("release", "create", FEED_TAG, "-R", repo, "--target", "main", "--prerelease", "--latest=false",
-           "--title", "Update feed", "--notes", f"The file latest-{ARCH}.json here names the newest system update; the update window reads it "
+           "--title", "Update feed", "--notes", f"The file {feed_name} here names the newest system update; the update window reads it "
            "(setting ota.url). Overwritten on every release. Do not delete.")
     with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, f"latest-{ARCH}.json")
+        path = os.path.join(tmp, f"{feed_name}")
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(text)
         result = gh("release", "upload", FEED_TAG, path, "-R", repo, "--clobber", check=False)
         if result.returncode != 0:
             sys.exit("upload failed: " + result.stderr.strip())
-    print(f"published {tag} as the newest update: https://github.com/{repo}/releases/download/{FEED_TAG}/latest-{ARCH}.json")
+    print(f"published {tag} as the newest update: https://github.com/{repo}/releases/download/{FEED_TAG}/{feed_name}")
     print(f"ota.url = https://github.com/{repo}/releases/download/{FEED_TAG}")
 
 

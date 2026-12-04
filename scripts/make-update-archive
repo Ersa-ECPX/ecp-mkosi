@@ -2,6 +2,7 @@
 """Make an update archive that `foundation update install` reads, from the output of the `root` profile.
 
     scripts/build x86-64 --profile root
+    scripts/make-update-archive 0.2.0 [--device DEVICE]     # file names come from the device (scripts/charon payload)
     scripts/make-update-archive 0.2.0                       # signed with the update key of scripts/security-dir
     scripts/make-update-archive 0.2.0 --no-sign             # unsigned: installing it needs developer mode and --unsigned
     ECP_SIGN_KEY=<key id> scripts/make-update-archive 0.2.0 # sign with a key in your own GPG keyring instead
@@ -33,7 +34,13 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-ARCH = {"x86-64": "x86_64", "arm64": "aarch64"}
+
+
+def payload(version, device):
+    """The device's release file names (scripts/charon payload): architecture and names are the device's, not this script's."""
+    command = [os.path.join(HERE, "charon"), "payload", version] + (["--device", device] if device else [])
+    out = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+    return dict(line.split("=", 1) for line in out.splitlines())
 
 
 def digest(path):
@@ -122,7 +129,7 @@ def signing_setup():
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("version")
-    parser.add_argument("--arch", default="x86-64", choices=sorted(ARCH))
+    parser.add_argument("--device", help="device codename or architecture (default: the only disk-image device)")
     parser.add_argument("--source", default=os.path.join(ROOT, "mkosi.output", "root"))
     parser.add_argument("--output", default=os.path.join(ROOT, "dist", "update"))
     parser.add_argument("--base-url", help="write the update feed's file as BASE_URL/<archive name> (an absolute address) instead of a name relative to the feed")
@@ -130,16 +137,17 @@ def main():
     parser.add_argument("--no-sign", action="store_true", help="make an unsigned archive (installing it needs developer mode and --unsigned)")
     args = parser.parse_args()
 
-    uki = os.path.join(args.source, f"ecp_{args.version}.efi")
-    root_zst = find(args.source, f"ecp_{args.version}.root-{args.arch}.raw")
-    verity_zst = find(args.source, f"ecp_{args.version}.root-{args.arch}-verity.raw")
+    names = payload(args.version, args.device)
+    uki = os.path.join(args.source, names["uki"])
+    root_zst = find(args.source, names["root"])
+    verity_zst = find(args.source, names["verity"])
     for what, path in (("the root image", root_zst), ("the dm-verity hash tree", verity_zst), ("the kernel image", uki if os.path.isfile(uki) else None)):
         if path is None:
-            sys.exit(f"missing {what} for {args.version} in {args.source}; build it with: scripts/build {args.arch} --profile root --image-version {args.version}")
-    roothash_file = os.path.join(args.source, f"ecp_{args.version}.roothash")
+            sys.exit(f"missing {what} for {args.version} in {args.source}; build it with: scripts/build {names["device"]} --profile root --image-version {args.version}")
+    roothash_file = os.path.join(args.source, names["roothash"])
     signer = None if args.no_sign else signing_setup()
     os.makedirs(args.output, exist_ok=True)
-    out = os.path.join(args.output, f"ecp_{args.version}-{ARCH[args.arch]}.tar.zst")
+    out = os.path.join(args.output, names["archive"])
 
     with tempfile.TemporaryDirectory(dir=args.output, prefix="work.") as work:
         erofs = os.path.join(work, "root.erofs")
@@ -149,7 +157,7 @@ def main():
         with open(tree, "wb") as handle:
             unpack(verity_zst, handle)
         roothash = read_roothash(roothash_file, uki)
-        manifest = {"format": 1, "name": "ecp", "version": args.version, "arch": ARCH[args.arch], "roothash": roothash,
+        manifest = {"format": 1, "name": "ecp", "version": args.version, "arch": names["rpm_arch"], "roothash": roothash,
                     "root": {"file": "root.erofs", "sha256": digest(erofs), "size": os.path.getsize(erofs)},
                     "verity": {"file": "verity.img", "sha256": digest(tree), "size": os.path.getsize(tree)},
                     "uki": {"file": "uki.efi", "sha256": digest(uki), "size": os.path.getsize(uki)}}
@@ -181,9 +189,9 @@ def main():
                 sys.exit("zstd failed")
     # the feed the updater window reads (`<ota.url>/latest-<arch>.json`); it only says what is available, the archive's own
     # signed manifest is what foundationd verifies
-    feed = os.path.join(args.output, f"latest-{ARCH[args.arch]}.json")
+    feed = os.path.join(args.output, names["feed"])
     with open(feed, "w", encoding="utf-8") as handle:
-        json.dump({"version": args.version, "arch": ARCH[args.arch], "file": (args.base_url.rstrip("/") + "/" if args.base_url else "") + os.path.basename(out),
+        json.dump({"version": args.version, "arch": names["rpm_arch"], "file": (args.base_url.rstrip("/") + "/" if args.base_url else "") + os.path.basename(out),
                    "size": os.path.getsize(out), "sha256": digest(out)}, handle, indent=2)
         handle.write("\n")
     print(out)
