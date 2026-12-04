@@ -59,7 +59,7 @@ def generated(dev):
 
 
 def write_generated(dev, files):
-    base = dev.root / "out" / "config" / dev.codename
+    base = dev.config_dir
     if base.exists():
         shutil.rmtree(base)
     for rel, content in files.items():
@@ -131,7 +131,7 @@ def prepare(dev):
 def build(target, args, dry_run=False):
     dev = resolve(target)
     files = generated(dev)
-    base = dev.root / "out" / "config" / dev.codename
+    base = dev.config_dir
     cmd = command(dev, args, base, files)
     if dry_run:
         for rel in sorted(files):

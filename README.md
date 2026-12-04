@@ -31,7 +31,7 @@ a Fedora tools tree stalled on `perl` and rejected Tumbleweed signatures. Scratc
 15 GiB). `scripts/build-podman` runs mkosi in a privileged Fedora container instead (use only with a trusted checkout).
 
 ```sh
-scripts/build pc-x86-64                           # the A/B disk, mkosi.output/ecp_<version>.raw (`scripts/build x86-64` is the same)
+scripts/build pc-x86-64                           # the A/B disk, out/pc-x86-64/image/ecp_<version>.raw (`scripts/build x86-64` is the same)
 scripts/build x86-64 --profile installer          # the installer medium
 scripts/build x86-64 --profile root --image-version 0.2.0    # the payload of an update
 scripts/make-update-archive 0.2.0 [--sign]        # dist/update/ecp_0.2.0-x86_64.tar.zst

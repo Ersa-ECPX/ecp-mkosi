@@ -13,7 +13,7 @@ scripts/build x86-64 --profile installer    # builds the sysext first, then the 
 ```
 
 If `mkosi.installer.extra` is owned by root from an earlier `sudo` build, remove it once. Output is
-`mkosi.output/ecp-installer_<version>.raw`. To try it in QEMU:
+`out/<device>/image/ecp-installer_<version>.raw`. To try it in QEMU:
 
 ```
 scripts/qemu-try install     # the medium plus a blank target disk

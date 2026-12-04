@@ -4,6 +4,8 @@
 .codex
 .venv
 mkosi.output
+out/*/image
+out/*/root
 mkosi.cache
 mkosi.builddir
 mkosi.pkgcache

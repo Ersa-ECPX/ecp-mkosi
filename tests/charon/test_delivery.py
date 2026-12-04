@@ -42,11 +42,11 @@ class Delivery(unittest.TestCase):
     def test_disk_delivery_selects_whole_image(self):
         load()
         with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp) / "mkosi.output"
-            directory.mkdir()
+            directory = Path(tmp) / "out" / "sample" / "image"
+            directory.mkdir(parents=True)
             (directory / "image_1.raw").touch()
             (directory / "image_1.root-arch.raw").touch()
-            dev = type("Sample", (), {"root": Path(tmp)})()
+            dev = type("Sample", (), {"root": Path(tmp), "codename": "sample", "output_dir": lambda self, kind: Path(tmp) / "out" / "sample" / kind})()
             output = io.StringIO()
             with redirect_stdout(output):
                 Device("pc-x86-64").provider("delivery").deliver(dev)

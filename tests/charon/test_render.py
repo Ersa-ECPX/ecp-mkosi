@@ -22,7 +22,7 @@ class Render(unittest.TestCase):
             self.assertIn("mkosi.conf.d/00-device.conf", files)
             self.assertIn("mkosi.sandbox/etc/zypp/zypp.conf", files)
             self.assertIn("mkosi.conf.d/10-profile-root.conf", files)
-            self.assertIn("SandboxTrees=%D/out/config/", files["mkosi.conf.d/00-device.conf"])
+            self.assertIn("SandboxTrees=%D/out/", files["mkosi.conf.d/00-device.conf"])
 
     def test_unknown_provider_names_the_known_ones(self):
         load()

@@ -27,17 +27,17 @@ def render(dev):
     if dev.get("boot.splash"):
         out += ["InitrdProfiles=plymouth",
                 "InitrdPackages=plymouth-plugin-script plymouth-plugin-label ersa-boot-splash fontconfig libcryptsetup12"]
-    out += boot.content + ["", "[Output]", "SplitArtifacts=" + ",".join(boot.split)]
+    out += boot.content + ["", "[Output]", f"OutputDirectory=%D/out/{dev.codename}/image", "SplitArtifacts=" + ",".join(boot.split)]
     if not boot.el_torito:
         out.append("ElTorito=no")
-    out += ["", "[Build]", f"SandboxTrees=%D/out/config/{dev.codename}/mkosi.sandbox"]
+    out += ["", "[Build]", f"SandboxTrees=%D/out/{dev.codename}/config/mkosi.sandbox"]
     if boot.validation:
         out += ["", "[Validation]"] + boot.validation
 
     files = {"mkosi.conf.d/00-device.conf": header + "\n".join(out) + "\n",
              "mkosi.sandbox/etc/zypp/zypp.conf": header + f"[main]\narch = {rpm_arch}\n",
              "mkosi.conf.d/10-profile-root.conf": header + "# The update payload profile also writes the root hash\n[Match]\nProfiles=root\n\n"
-             "[Output]\nSplitArtifacts=\nSplitArtifacts=" + ",".join(boot.split + ["roothash"]) + "\n"}
+             f"[Output]\nOutputDirectory=%D/out/{dev.codename}/root\nSplitArtifacts=\nSplitArtifacts=" + ",".join(boot.split + ["roothash"]) + "\n"}
     if boot.installer_split:
         files["mkosi.conf.d/10-profile-installer.conf"] = (header + "[Match]\nProfiles=installer\n\n[Output]\nSplitArtifacts=\n"
                                                            "SplitArtifacts=" + ",".join(boot.installer_split) + "\n")

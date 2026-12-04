@@ -2,7 +2,7 @@
 """Boot a dm-verity image in QEMU, check that its root really is verity-protected, then corrupt it and check it refuses to boot.
 
     scripts/build x86-64 --profile verity            # the A/B disk with a hash partition per slot
-    scripts/qemu-verity-test [--image IMG]           default: the newest mkosi.output/ecp_*.raw
+    scripts/qemu-verity-test [--image IMG]           default: the newest out/*/image/ecp_*.raw
 
 Boot 1 (the image attached read-only, as scripts/qemu-uefi-test does) runs a small program in the guest and the host reads
 its results back: the kernel command line has roothash=, the root filesystem is /dev/mapper/root (a dm-verity device), the slot
@@ -98,7 +98,7 @@ def main():
     parser.add_argument("--keep-logs", metavar="DIR")
     parser.add_argument("--skip-tamper", action="store_true", help="only check the intact image")
     args = parser.parse_args()
-    image = args.image or (sorted([p for p in glob.glob(os.path.join(ROOT, "mkosi.output", "ecp_*.raw")) if ".root-" not in p] or [None])[-1])
+    image = args.image or (sorted([p for p in glob.glob(os.path.join(ROOT, "out", "*", "image", "ecp_*.raw")) if ".root-" not in p] or [None])[-1])
     if not image or not os.path.exists(image):
         sys.exit("no image: build one (scripts/build x86-64 --profile verity) or pass --image")
     part = root_partition(image)

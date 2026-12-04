@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Try the boot splash's UEFI variable on real UEFI firmware (OVMF) in QEMU: write it, reboot, find it again, remove it.
 
-    scripts/qemu-uefi-test [IMAGE]        default: mkosi.output/ecp_*.raw (the newest root image)
+    scripts/qemu-uefi-test [IMAGE]        default: out/*/image/ecp_*.raw (the newest root image)
 
 Boots the image twice with the same firmware variable store, so a non-volatile variable written in the first boot has to survive
 into the second. The image is attached with snapshot=on and is never modified. Each boot runs a small program from a second disk
@@ -260,7 +260,7 @@ CHECKS = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("image", nargs="?", help="a raw disk image (default: the newest mkosi.output/ecp_*.raw)")
+    parser.add_argument("image", nargs="?", help="a raw disk image (default: the newest out/*/image/ecp_*.raw)")
     parser.add_argument("--timeout", type=int, default=200, help="seconds to wait for each boot (default 200)")
     parser.add_argument("--memory", type=int, default=4096)
     parser.add_argument("--cpus", type=int, default=2)
@@ -276,7 +276,7 @@ def main():
 
     image = args.image
     if not image:
-        candidates = [p for p in glob.glob(os.path.join(ROOT, "mkosi.output", "ecp_*.raw")) if ".root-" not in p]
+        candidates = [p for p in glob.glob(os.path.join(ROOT, "out", "*", "image", "ecp_*.raw")) if ".root-" not in p]
         if not candidates:
             sys.exit("no image found; build one with scripts/build x86-64, or pass a path")
         image = max(candidates, key=os.path.getmtime)

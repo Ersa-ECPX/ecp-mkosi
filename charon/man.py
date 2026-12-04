@@ -29,7 +29,7 @@ def write(parser, commands, description, epilog, output):
         key, _, text = line.strip().partition("  ")
         out += [".TP", ".B " + esc(key.strip()), esc(text.strip())]
     out += [".SH FILES", ".TP", ".B devices/DEVICE/device.toml", "The device description every value comes from.",
-            ".TP", ".B out/config/DEVICE/", "Rendered fragments (git-ignored).",
+            ".TP", ".B out/DEVICE/config/", "Rendered fragments (git-ignored).",
             ".TP", ".B flash/DEVICE/", "Output of boot\\-files.",
             ".SH SEE ALSO", "docs/charon.md, devices/README.md"]
     text = "\n".join(out) + "\n"

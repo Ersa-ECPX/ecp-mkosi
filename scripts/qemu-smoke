@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot an image in QEMU and check that it came up healthy. No login, no display, no changes to the image.
 
-    scripts/qemu-smoke [IMAGE]            default: mkosi.output/ecp_*.raw (the newest)
+    scripts/qemu-smoke [IMAGE]            default: out/*/image/ecp_*.raw (the newest)
 
 How it works: the image is attached with snapshot=on, so every write goes to a throwaway overlay and
 the file is never modified. A small diagnostics service is injected through an SMBIOS Type 11 string
@@ -157,7 +157,7 @@ CHECKS = [
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("image", nargs="?", help="a raw disk image (default: the newest mkosi.output/ecp_*.raw)")
+    parser.add_argument("image", nargs="?", help="a raw disk image (default: the newest out/*/image/ecp_*.raw)")
     parser.add_argument("--timeout", type=int, default=600, help="seconds to wait for the machine (default 600)")
     parser.add_argument("--memory", type=int, default=4096, help="MiB of RAM (default 4096)")
     parser.add_argument("--cpus", type=int, default=2)
@@ -167,7 +167,7 @@ def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     image = args.image
     if not image:
-        candidates = [p for p in glob.glob(os.path.join(root, "mkosi.output", "ecp_*.raw")) if ".root-" not in p]
+        candidates = [p for p in glob.glob(os.path.join(root, "out", "*", "image", "ecp_*.raw")) if ".root-" not in p]
         if not candidates:
             sys.exit("no image found; build one with scripts/build x86-64, or pass a path")
         image = max(candidates, key=os.path.getmtime)

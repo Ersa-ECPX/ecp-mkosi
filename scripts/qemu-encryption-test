@@ -170,9 +170,9 @@ PROBE = ("echo TPM-DEVICES=$(ls /dev/tpm* 2>&1 | tr '\\n' ' '); systemd-analyze 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--installer", help="the installer medium (default: the newest mkosi.output/ecp-installer_*.raw)")
+    parser.add_argument("--installer", help="the installer medium (default: the newest out/*/image/ecp-installer_*.raw)")
     parser.add_argument("--archive", help="an update of a newer version, signed like the installer, for scenario D (scripts/make-update-archive X --no-sign, see scripts/qemu-fallback-test)")
-    parser.add_argument("--work-dir", default=os.path.join(ROOT, "mkosi.output", "qemu-encryption"))
+    parser.add_argument("--work-dir", default=os.path.join(ROOT, "out", "qemu", "qemu-encryption"))
     parser.add_argument("--boot-timeout", type=int, default=240)
     parser.add_argument("--reuse", action="store_true",
                         help="only with --only D: skip the install and A, B, C; use the encrypted disk (tpm.raw) and the TPM state that an earlier run left in --work-dir")
@@ -182,7 +182,7 @@ def main():
     for tool in ("swtpm", "swtpm_setup", "qemu-system-x86_64"):
         if not shutil.which(tool):
             sys.exit(f"{tool} is required")
-    installer = args.installer or max(glob.glob(os.path.join(ROOT, "mkosi.output", "ecp-installer_*.raw")), key=os.path.getmtime, default=None)
+    installer = args.installer or max(glob.glob(os.path.join(ROOT, "out", "*", "image", "ecp-installer_*.raw")), key=os.path.getmtime, default=None)
     if not installer:
         sys.exit("need an installer image (scripts/build --profile installer)")
     installer = os.path.realpath(installer)

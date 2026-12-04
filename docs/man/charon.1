@@ -21,7 +21,7 @@ charon providers
 .fi
 .TP
 .B render
-write a device's mkosi fragments under out/config/.
+write a device's mkosi fragments under out/DEVICE/config/.
 .PP
 Renders the device's mkosi settings (kernel command line, boot method, signing, sandbox, repart files) from device.toml.
 Nothing is committed: `build` renders the same files itself. Use this to inspect them.
@@ -37,7 +37,7 @@ charon render all
 .fi
 .TP
 .B packages
-write a device's layered package fragments under out/config/.
+write a device's layered package fragments under out/DEVICE/config/.
 .PP
 Renders the package lists in the order common, architecture, platform, variant, device. A package listed twice fails.
 .PP
@@ -304,7 +304,7 @@ a release: refuse the test keys
 .B devices/DEVICE/device.toml
 The device description every value comes from.
 .TP
-.B out/config/DEVICE/
+.B out/DEVICE/config/
 Rendered fragments (git-ignored).
 .TP
 .B flash/DEVICE/

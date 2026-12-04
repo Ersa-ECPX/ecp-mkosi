@@ -50,7 +50,7 @@ and is never installed .
 
 ## Generated fragments
 
-`scripts/charon packages DEVICE` renders every selected list to `out/config/DEVICE/`; `scripts/charon build DEVICE` also renders them before invoking mkosi. Edit `packages.toml`; generated fragments are not committed.
+`scripts/charon packages DEVICE` renders every selected list to `out/DEVICE/config/`; `scripts/charon build DEVICE` also renders them before invoking mkosi. Edit `packages.toml`; generated fragments are not committed.
 
 ## What was checked
 

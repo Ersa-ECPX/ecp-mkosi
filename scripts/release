@@ -3,7 +3,7 @@
 #
 #   scripts/release 0.1.1                # build the installer image and the update, upload them to the release v0.1.1
 #   scripts/release 0.1.1 --draft        # create the release as a draft (review it on GitHub, then publish)
-#   scripts/release 0.1.1 --no-build     # reuse the images already in mkosi.output/ (and mkosi.output/root/); the update archive is packed again
+#   scripts/release 0.1.1 --no-build     # reuse the images already built in out/<device>/ (out/<device>/image/ and out/<device>/root/); the update archive is packed again
 #   scripts/release 0.1.1 --device DEVICE  # the device to release (default: the only disk-image device; file names come from it)
 #   scripts/release 0.1.1 --sign         # sign the update with the GPG key in $ECP_SIGN_KEY (scripts/make-image-signing-key)
 #
@@ -53,12 +53,12 @@ if (( build )); then
   scripts/build "$target" --profile root --image-version "$version"
   scripts/build "$target" --profile installer --image-version "$version"
 fi
-# always (re)pack the update from mkosi.output/root: --sign must apply even when the images were built earlier (--no-build)
+# always (re)pack the update from out/<device>/root: --sign must apply even when the images were built earlier (--no-build)
 scripts/make-update-archive "$version" --device "$target" "${sign[@]}" >/dev/null
 
 out="dist/release/$version"
 rm -rf "$out"; mkdir -p "$out"
-installer="mkosi.output/ecp-installer_${version}.raw"
+installer="$(names image_dir)/ecp-installer_${version}.raw"
 update="dist/update/$archive_name"
 for f in "$installer" "$update"; do [[ -f "$f" ]] || { echo "missing $f" >&2; exit 1; }; done
 

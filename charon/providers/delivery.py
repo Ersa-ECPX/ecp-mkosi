@@ -16,6 +16,8 @@ class Payload:
     archive: str       # the update archive `foundation update install` reads
     feed: str          # the file the update window reads
     installer: str     # the installer medium, as released
+    image_dir: str     # where mkosi writes the disk image and the installer medium (relative to the repository)
+    root_dir: str      # where it writes the root profile's files
 
 
 def payload_names(dev, version):
@@ -23,7 +25,8 @@ def payload_names(dev, version):
     stem = f"ecp_{version}"
     return Payload(arch=arch, rpm_arch=rpm, root=f"{stem}.root-{arch}.raw", verity=f"{stem}.root-{arch}-verity.raw",
                    uki=f"{stem}.efi", roothash=f"{stem}.roothash", archive=f"{stem}-{rpm}.tar.zst", feed=f"latest-{rpm}.json",
-                   installer=f"ecp-installer_{version}-{rpm}.raw.zst")
+                   installer=f"ecp-installer_{version}-{rpm}.raw.zst",
+                   image_dir=f"out/{dev.codename}/image", root_dir=f"out/{dev.codename}/root")
 
 
 @registry.provides("delivery", "fastboot-bundle")
@@ -48,9 +51,9 @@ class DiskImage:
         return payload_names(dev, version)
 
     def deliver(self, dev):
-        images = sorted(p for p in (dev.root / "mkosi.output").glob("*.raw*")
+        images = sorted(p for p in dev.output_dir("image").glob("*.raw*")
                         if ".root-" not in p.name and ".verity" not in p.name)
         if not images:
-            raise CharonError("no disk image in mkosi.output; build one first")
+            raise CharonError(f"no disk image in {dev.output_dir('image')}; build one first")
         print(f"disk image: {images[-1]}")
         print("Write it to the intended disk using scripts/install-raw --erase IMAGE /dev/DISK after checking the target.")

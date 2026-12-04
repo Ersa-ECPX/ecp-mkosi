@@ -13,8 +13,8 @@ class Cli(unittest.TestCase):
     def test_dry_run_both_devices(self):
         for device in ("pc-x86-64", "xiaomi-rosy"):
             output = self.run_charon("build", device, "--dry-run", "--profile", "root")
-            self.assertIn(f"out/config/{device}/mkosi.conf.d/00-device.conf", output)
-            self.assertIn(f"--include={ROOT}/out/config/{device}/", output)
+            self.assertIn(f"out/{device}/config/mkosi.conf.d/00-device.conf", output)
+            self.assertIn(f"--include={ROOT}/out/{device}/config/", output)
             self.assertIn("--profile root build", output)
 
     def test_plan_and_test_listing(self):

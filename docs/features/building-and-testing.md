@@ -12,7 +12,7 @@ scripts/build x86-64 --profile root         # update payloads
 scripts/build x86-64 --profile installer    # installer medium (also builds its sysext)
 ```
 
-`scripts/build` runs `scripts/prepare-build` first (logos, wallpapers, RPMs; see the next section). Output goes to `mkosi.output/`; `ECP_WORK_DIR`
+`scripts/build` runs `scripts/prepare-build` first (logos, wallpapers, RPMs; see the next section). Output goes to `out/<device>/image/` (everything a device produces is under `out/<device>/`: `config/` rendered settings, `image/` the disk image and installer medium, `root/` the root profile); `ECP_WORK_DIR`
 moves the scratch space (default `/tmp/ecp-work`, about 15 GiB). For the installer, run `scripts/build-foundation-package`
 first; image packages come from the local repository `mkosi.packages/` plus openSUSE.
 
@@ -46,13 +46,13 @@ Charon resolves it to a device and an architecture once, and `scripts/build` giv
 its preparation step (which compiled packages to build) and mkosi (`--architecture=` and `--include` for each package list the device uses: common, architecture, platforms, variant and the device itself, in that order; see [software lists](../../software/README.md)). An architecture
 means the generic PC for it (`x86-64` is `pc-x86-64`, `arm64` is `pc-aarch64`, which does not exist yet, so an arm64 build has no
 device, and `scripts/build arm64` stops and asks for one); `ECP_DEVICE=<codename>` names another device of that architecture. A plain
-`mkosi` call, without these includes, has no packages, no kernel and no disk layout. `scripts/build` renders current fragments under `out/config/<device>/`. Unknown targets are refused. The profile (`--profile root|installer`)
+`mkosi` call, without these includes, has no packages, no kernel and no disk layout. `scripts/build` renders current fragments under `out/<device>/config/`. Unknown targets are refused. The profile (`--profile root|installer`)
 chooses what is built for that device; the device supplies the disk layout, kernel and firmware packages and kernel command line
 that profile needs ([devices](../../devices/README.md)).
 
 What `scripts/build` does, in order:
 
-1. **Checks** that `mkosi --version` is exactly 27.1, resolves the device and renders its device and package fragments under `out/config/<device>/`.
+1. **Checks** that `mkosi --version` is exactly 27.1, resolves the device and renders its device and package fragments under `out/<device>/config/`.
 2. **Charon preparation**:
    1. `fetch-sources` clones what is missing: `foundation/` and `packages/`. Existing
       checkouts are not touched (`ECP_UPDATE=1` fast-forwards them).
@@ -70,8 +70,8 @@ What `scripts/build` does, in order:
    image, and lays out the disk with systemd-repart from the device's layout. For the installer profile the script first builds the
    installer system extension and stages the operating system the medium installs (the root profile's update archive must exist).
 
-Output is in `mkosi.output/` (the normal image is `ecp_<version>.raw`, with the manifest and checksum; the root profile writes to
-`mkosi.output/root/`).
+Output is in `out/<device>/image/` (the normal image is `ecp_<version>.raw`, with the manifest and checksum; the root profile writes to
+`out/<device>/root/`).
 
 **Before a build,** these check the device files without building anything:
 

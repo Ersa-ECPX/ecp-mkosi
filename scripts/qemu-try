@@ -5,11 +5,11 @@
 #   scripts/qemu-try boot                      boot the installed disk
 #   scripts/qemu-try reset                     erase the disk and the firmware variables
 #
-# Files live in mkosi.output/qemu-try/ (disk.raw is sparse, 40 GiB; vars.fd is the firmware's memory, which holds the boot
+# Files live in out/qemu/qemu-try/ (disk.raw is sparse, 40 GiB; vars.fd is the firmware's memory, which holds the boot
 # choice). The installer's own disk is opened with snapshot=on, so it is never changed. The guest reaches the host at 10.0.2.2.
 set -eu
 here="$(cd "$(dirname "$0")/.." && pwd)"
-dir="$here/mkosi.output/qemu-try"
+dir="$here/out/qemu/qemu-try"
 code=/usr/share/edk2/x64/OVMF_CODE.4m.fd
 vars_template=/usr/share/edk2/x64/OVMF_VARS.4m.fd
 mkdir -p "$dir"
@@ -28,7 +28,7 @@ run() {
 
 case "${1:-}" in
   install)
-    installer="${2:-$(ls -t "$here"/mkosi.output/ecp-installer_*.raw | head -n 1)}"
+    installer="${2:-$(ls -t "$here"/out/*/image/ecp-installer_*.raw | head -n 1)}"
     echo "installer: $installer" >&2
     run -drive file="$installer",format=raw,if=virtio,cache=unsafe,snapshot=on \
         -drive file="$dir/disk.raw",format=raw,if=virtio,cache=unsafe ;;

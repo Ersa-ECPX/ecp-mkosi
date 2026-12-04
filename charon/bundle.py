@@ -117,13 +117,13 @@ def main(argv):
         if not shutil.which(tool):
             fail(f"{tool} is required")
 
-    kernel = one("mkosi.output/root/*.vmlinuz", "kernel image")
-    initrd = one("mkosi.output/root/*.initrd", "initrd")   # the base initrd (zstd) followed by the modules' cpio archive
-    roothash = one("mkosi.output/root/*.roothash", "root hash").read_text().strip()
-    verity_img = one("mkosi.output/root/*.root-*verity*.raw*", "hash tree image")
-    roots = [p for p in sorted((ROOT / "mkosi.output/root").glob("*.root-*.raw*")) if "verity" not in p.name]
+    kernel = one(f"out/{codename}/root/*.vmlinuz", "kernel image")
+    initrd = one(f"out/{codename}/root/*.initrd", "initrd")   # the base initrd (zstd) followed by the modules' cpio archive
+    roothash = one(f"out/{codename}/root/*.roothash", "root hash").read_text().strip()
+    verity_img = one(f"out/{codename}/root/*.root-*verity*.raw*", "hash tree image")
+    roots = [p for p in sorted((ROOT / "out" / codename / "root").glob("*.root-*.raw*")) if "verity" not in p.name]
     if not roots:
-        fail("no root image: nothing matches mkosi.output/root/*.root-*.raw* without 'verity' in its name")
+        fail(f"no root image: nothing matches out/{codename}/root/*.root-*.raw* without 'verity' in its name")
     root_img = roots[-1]
     rpm = one(f"mkosi.packages.d/{codename}/kernel-*.rpm", "kernel RPM of this device")
 

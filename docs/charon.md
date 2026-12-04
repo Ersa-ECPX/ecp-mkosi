@@ -20,7 +20,7 @@ A provider is registered with `@registry.provides(kind, name)`. `Device.provider
 | Command | Action |
 |---|---|
 | `charon providers` | List registered providers. |
-| `charon render DEVICE\|all` | Render mkosi device settings, sandbox zypp settings and repart files under `out/config/<device>/`. |
+| `charon render DEVICE\|all` | Render mkosi device settings, sandbox zypp settings and repart files under `out/<device>/config/`. |
 | `charon packages DEVICE` | Render layered package fragments under the same tree. |
 | `charon plan DEVICE [--json]` | Validate the manifest and plan the layout without writing a disk. |
 | `charon build DEVICE\|ARCH [--dry-run] [mkosi args]` | Resolve the target, render files, prepare packages and keys, then invoke mkosi. Dry run prints the file list and final command without running preparation. |
@@ -31,7 +31,7 @@ A provider is registered with `@registry.provides(kind, name)`. `Device.provider
 | `charon test DEVICE [SUITE]` | List that device's suites, or run the named QEMU script. Some scripts require their own inputs and report their usage if omitted. |
 | `charon wiki` | Render device wiki pages. |
 
-Package lists load in common, architecture, platform, variant, and device order. A duplicate installed package fails. Planned packages stay in comments. `build` uses the rendered files in `out/config/` through explicit mkosi `--include` arguments; the sandbox path and repart directory references resolve in that tree. Static repart definitions are copied there from the device directory.
+Package lists load in common, architecture, platform, variant, and device order. A duplicate installed package fails. Planned packages stay in comments. `build` uses the rendered files in `out/<device>/config/` through explicit mkosi `--include` arguments; the sandbox path and repart directory references resolve in that tree. Static repart definitions are copied there from the device directory.
 
 ## Done and next
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Remove build outputs, generated files and scratch space.
 #
-# Default: images (mkosi.output), generated branding, and the scratch/cache directories that
+# Default: images (out/*/image, out/*/root; and the old mkosi.output), generated branding, and the scratch/cache directories that
 # scripts/build keeps on tmpfs. These are cheap to recreate.
 # --all:   also the locally built RPMs (mkosi.packages), the mkosi tools tree and mkosi's package
 #          caches. The next build then re-downloads and rebuilds them, which takes much longer.
@@ -39,7 +39,7 @@ case "$work" in
   ''|/|"$HOME"|"$HOME"/) echo "refusing unsafe ECP_WORK_DIR: '$work'" >&2; exit 2 ;;
 esac
 
-candidates=(mkosi.output mkosi.branding "$work/tmp" "$work/cache")
+candidates=(mkosi.output out/*/image out/*/root out/qemu mkosi.branding "$work/tmp" "$work/cache")
 # Left behind by earlier manual builds (TMPDIR=/tmp/ecp-tmp XDG_CACHE_HOME=/tmp/ecp-cache).
 candidates+=(/tmp/ecp-tmp /tmp/ecp-cache)
 if (( all )); then

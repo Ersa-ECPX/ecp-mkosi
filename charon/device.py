@@ -20,6 +20,19 @@ class Device:
         except tomllib.TOMLDecodeError as e:
             raise CharonError(f"{src}: {e}") from None
 
+    # Everything a device produces lives under out/<codename>/: config/ (rendered mkosi settings), image/ (the disk image and the
+    # installer medium), root/ (the root profile: the files an update or a boot image is made from).
+    @property
+    def out(self):
+        return self.root / "out" / self.codename
+
+    @property
+    def config_dir(self):
+        return self.out / "config"
+
+    def output_dir(self, kind):
+        return self.out / kind
+
     def get(self, field, kind=None, default=...):
         node = self.data
         for part in field.split("."):

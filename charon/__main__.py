@@ -19,7 +19,7 @@ def cmd_render(a):
     for name in (all_devices() if a.device == "all" else [a.device]):
         files = render(Device(name))
         for rel, text in files.items():
-            dst = ROOT / "out" / "config" / name / rel
+            dst = ROOT / "out" / name / "config" / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_text(text)
             print(f"wrote {dst.relative_to(ROOT)}")
@@ -29,7 +29,7 @@ def cmd_packages(a):
     name = a.device
     files = render_packages(Device(name))
     for rel, content in files.items():
-        dst = ROOT / "out" / "config" / name / rel
+        dst = ROOT / "out" / name / "config" / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(content)
         print(f"wrote {dst.relative_to(ROOT)}")
@@ -107,7 +107,7 @@ def cmd_prepare(a):
 def cmd_includes(a):
     from .build import resolve, generated, command
     dev = resolve(a.target)
-    base = ROOT / "out/config" / dev.codename
+    base = dev.config_dir
     for arg in command(dev, [], base, generated(dev), env={"ECP_NO_SUDO": "1"}, euid=0):
         if arg.startswith("--include="):
             print(arg.replace(str(ROOT), "/work", 1))
@@ -129,11 +129,11 @@ COMMANDS = {
     "providers": ("list the providers of every kind",
                   "Prints each provider kind, the device.toml field that selects it, and the providers it knows.",
                   ["charon providers"]),
-    "render": ("write a device's mkosi fragments under out/config/",
+    "render": ("write a device's mkosi fragments under out/DEVICE/config/",
                "Renders the device's mkosi settings (kernel command line, boot method, signing, sandbox, repart files) from device.toml.\n"
                "Nothing is committed: `build` renders the same files itself. Use this to inspect them.",
                ["charon render xiaomi-rosy", "charon render all"]),
-    "packages": ("write a device's layered package fragments under out/config/",
+    "packages": ("write a device's layered package fragments under out/DEVICE/config/",
                  "Renders the package lists in the order common, architecture, platform, variant, device. A package listed twice fails.",
                  ["charon packages xiaomi-rosy"]),
     "wiki": ("write the device pages under out/wiki/devices/",

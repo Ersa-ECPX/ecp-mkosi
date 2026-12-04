@@ -1,6 +1,6 @@
 # Packages every Ersa Compute Platform image has, whatever the device, boot method or shell: update tools, the base system,
 # networking, audio, storage, security, diagnostics, fonts, and the foundation management tools.
-# `scripts/charon packages <device>` renders mkosi.conf.d/10-packages.conf under out/config/; edit this file.
+# `scripts/charon packages <device>` renders mkosi.conf.d/10-packages.conf under out/<device>/config/; edit this file.
 # A package belongs in exactly one list: common, one variant (desktop, mobile), or a device.
 schema = 1
 

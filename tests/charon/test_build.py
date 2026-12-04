@@ -22,7 +22,7 @@ class Build(unittest.TestCase):
             with self.subTest(device=name):
                 dev = Device(name)
                 files = generated(dev)
-                base = ROOT / "out/config" / name
+                base = ROOT / "out" / name / "config"
                 cmd = command(dev, ["--profile", "root"], base, files, env={"ECP_NO_SUDO": "1"}, euid=1000)
                 includes = [Path(arg.partition("=")[2]) for arg in cmd if arg.startswith("--include=")]
                 self.assertEqual(includes[0], base)
@@ -34,7 +34,7 @@ class Build(unittest.TestCase):
                 new = files["mkosi.conf.d/00-device.conf"]
                 self.assertIn("KernelCommandLine=" + " ".join(dev.get("boot.cmdline")), new)
                 self.assertIn("SplitArtifacts=", new)
-                self.assertIn(f"SandboxTrees=%D/out/config/{name}/mkosi.sandbox", new)
+                self.assertIn(f"SandboxTrees=%D/out/{name}/config/mkosi.sandbox", new)
                 self.assertIn(f"arch = {dev.get('build.rpm_arch')}", files["mkosi.sandbox/etc/zypp/zypp.conf"])
                 self.assertIn("RepartDirectories=%C/../mkosi.repart.root", files["mkosi.conf.d/30-repart-root.conf"])
                 self.assertTrue(any(key.startswith("mkosi.repart.root/") for key in files))

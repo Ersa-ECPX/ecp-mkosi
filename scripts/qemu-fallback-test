@@ -19,7 +19,7 @@ The archive must be a version NEWER than the installer's whose root image differ
 --profile root --image-version X, then scripts/make-update-archive X --no-sign). An archive with the installed system's own root
 image would give both slots the same root hash, and the two entries could not be told apart.
 
-The disk, the firmware variables and the logs live in --work-dir (default mkosi.output/qemu-test) and are kept. A real
+The disk, the firmware variables and the logs live in --work-dir (default out/qemu/qemu-test) and are kept. A real
 machine whose initrd hangs also needs a power cycle or a hardware watchdog: nothing in the image reboots it by itself.
 
 Needs: qemu-system-x86_64, OVMF, the installer image and an update archive (scripts/make-update-archive). KVM is used when
@@ -90,16 +90,16 @@ def run_vm(name, work, drives, result_dev, script, timeout, reboot=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--installer", help="the installer medium (default: the newest mkosi.output/ecp-installer_*.raw)")
+    parser.add_argument("--installer", help="the installer medium (default: the newest out/*/image/ecp-installer_*.raw)")
     parser.add_argument("--archive", required=True, help="the update to install: a dm-verity archive from scripts/make-update-archive, of a version other than the installer's")
-    parser.add_argument("--work-dir", default=os.path.join(ROOT, "mkosi.output", "qemu-test"))
+    parser.add_argument("--work-dir", default=os.path.join(ROOT, "out", "qemu", "qemu-test"))
     parser.add_argument("--attempt-timeout", type=int, default=200, help="seconds before a boot is counted as failed (default 200)")
     parser.add_argument("--attempts", type=int, default=6)
     parser.add_argument("--self-reboot", action="store_true", help="let the machine restart itself (kernel panic=, watchdog, trial-boot timeout) "
                         "instead of killing a failed boot: one run, which must end on the original system after the tries are used")
     args = parser.parse_args()
 
-    installer = args.installer or max(glob.glob(os.path.join(ROOT, "mkosi.output", "ecp-installer_*.raw")), key=os.path.getmtime, default=None)
+    installer = args.installer or max(glob.glob(os.path.join(ROOT, "out", "*", "image", "ecp-installer_*.raw")), key=os.path.getmtime, default=None)
     archive = args.archive
     if not installer or not os.path.exists(archive):
         sys.exit("need an installer image (scripts/build --profile installer) and an update archive (scripts/make-update-archive)")

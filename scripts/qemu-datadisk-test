@@ -3,7 +3,7 @@
 
     scripts/qemu-datadisk-test --disk DISK.raw [--installer MEDIUM.raw] [--work-dir DIR]
 
-DISK is an installed disk (for example the one scripts/qemu-fallback-test leaves in mkosi.output/qemu-test) built with the
+DISK is an installed disk (for example the one scripts/qemu-fallback-test leaves in out/qemu/qemu-test) built with the
 data-volume lookup (mkosi.initrd.extra/usr/libexec/ecp/data-link). The test copies it, gives the copy its own ESP identity (a
 leftover install has its own; a plain copy would not), and boots with both attached, in both orders and then with the installer
 medium as well. Each boot must report that /var and /home are on the same disk as the ESP it started from (/boot). A system that
@@ -44,7 +44,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--disk", required=True, help="an installed disk image")
     parser.add_argument("--installer", help="the installer medium to attach in the last run")
-    parser.add_argument("--work-dir", default=os.path.join(ROOT, "mkosi.output", "qemu-datadisk"))
+    parser.add_argument("--work-dir", default=os.path.join(ROOT, "out", "qemu", "qemu-datadisk"))
     args = parser.parse_args()
     qft = load_harness()
     work = os.path.abspath(args.work_dir)

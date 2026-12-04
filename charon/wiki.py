@@ -144,7 +144,7 @@ def _page(codename: str, data: dict, packages: dict | None) -> str:
                 for key, value in validated.items()]
         lines += ["", "## Validation", "", _table(("Check", "Validated on hardware"), rows)]
 
-    lines += ["", "## Build", "", f"Run `scripts/build {codename}`. Build outputs land in `mkosi.output/`.", ""]
+    lines += ["", "## Build", "", f"Run `scripts/build {codename}`. Build outputs land in `out/{codename}/image/`.", ""]
     return "\n".join(lines)
 
 

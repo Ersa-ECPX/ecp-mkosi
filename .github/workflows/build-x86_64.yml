@@ -35,7 +35,7 @@ jobs:
       - name: Compress image and verify checksum
         run: |
           set -euo pipefail
-          image="$(find mkosi.output -maxdepth 1 -type f -name '*.raw' -print -quit)"
+          image="$(find out/pc-x86-64/image -maxdepth 1 -type f -name '*.raw' -print -quit)"
           test -n "$image"
           zstd --threads=0 --compress "$image" -o "$image.zst"
           sha256sum "$image.zst" > "$image.zst.sha256"
@@ -45,10 +45,10 @@ jobs:
         with:
           name: ecp-rocky10-x86_64
           path: |
-            mkosi.output/*.raw.zst
-            mkosi.output/*.raw.zst.sha256
-            mkosi.output/*.manifest
-            mkosi.output/*SHA256SUMS
+            out/pc-x86-64/image/*.raw.zst
+            out/pc-x86-64/image/*.raw.zst.sha256
+            out/pc-x86-64/image/*.manifest
+            out/pc-x86-64/image/*SHA256SUMS
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

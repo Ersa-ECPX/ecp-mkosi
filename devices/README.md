@@ -7,11 +7,11 @@ devices/_template/device.toml        every field, with what it means; copy it to
 devices/pc-x86-64/                   the generic x86-64 PC: what `scripts/build x86-64` builds (the only device so far)
 devices/<codename>/device.toml       the manifest: kernel, boot, layout and sizes, hardware checks
 devices/<codename>/packages.toml     the kernel, firmware and device-only packages (the rest is in software/, see software/README.md)
-out/config/<codename>/                rendered mkosi fragments, zypp sandbox settings and layered software lists
+out/<codename>/config/                rendered mkosi fragments, zypp sandbox settings and layered software lists
 devices/<codename>/mkosi.conf.d/     hand-maintained profile-dependent disk layout selection
 devices/<codename>/mkosi.repart.*/   systemd-repart layouts (gpt-repart devices)
 
-A device is selected explicitly: `scripts/build <codename>` (or an architecture, which means its generic PC). Charon renders into `out/config/<codename>/`, passes `--include` for the device settings and each package list to mkosi, and prepares the packages. Profiles (`root`, `installer`) are separate from devices: a build is a device and a profile, and a
+A device is selected explicitly: `scripts/build <codename>` (or an architecture, which means its generic PC). Charon renders into `out/<codename>/config/`, passes `--include` for the device settings and each package list to mkosi, and prepares the packages. Profiles (`root`, `installer`) are separate from devices: a build is a device and a profile, and a
 device supplies the layout each profile needs.
 
 `boot.initrd` selects `systemd` or `first-stage` for boot-file assembly. `delivery.method` selects `disk-image` or `fastboot-bundle`. `test.suites` lists the QEMU suites that `scripts/charon test DEVICE SUITE` may run; `scripts/charon test --list` shows the enabled suites. These fields are documented in `devices/_template/device.toml`.
@@ -41,7 +41,7 @@ The root image size limit (`layout.image_max_bytes`) is the size a build must no
 
 ## Packages
 
-What an image contains is split in lists that add up: `software/common`, `software/<arch>`, `software/platform/<name>` for each platform the device names in `[software] platforms`, `software/<variant>` (desktop or mobile) and the device's own `packages.toml`, in that order. `scripts/charon packages <codename>` writes the fragments under `out/config/<codename>/`; `scripts/charon build` also renders them before building. See [software/README.md](../software/README.md). Removal (`[[remove]]`) happens after installation, so a package something else depends on stays. A package from `ecp` must have a spec in `Ersa-ECPX/packages`, and Charon prepares the unplanned compiled packages listed by the device.
+What an image contains is split in lists that add up: `software/common`, `software/<arch>`, `software/platform/<name>` for each platform the device names in `[software] platforms`, `software/<variant>` (desktop or mobile) and the device's own `packages.toml`, in that order. `scripts/charon packages <codename>` writes the fragments under `out/<codename>/config/`; `scripts/charon build` also renders them before building. See [software/README.md](../software/README.md). Removal (`[[remove]]`) happens after installation, so a package something else depends on stays. A package from `ecp` must have a spec in `Ersa-ECPX/packages`, and Charon prepares the unplanned compiled packages listed by the device.
 
 ## Updates on a single-root device (open)
 
