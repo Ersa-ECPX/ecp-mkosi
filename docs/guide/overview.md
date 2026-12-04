@@ -12,7 +12,9 @@ you are doing.
 | Put it on one machine, many machines, a phone | [Deploying](deploying.md) |
 | Choose how a device boots (UEFI, UKI, lk2nd) | [Boot methods and providers](boot-methods.md) |
 | Know what `foundation` is and how it changes the system | [foundation](foundation.md) |
-| Add a device or a provider | [Charon](../charon.md), [device reference](../device-reference.md) |
+| Port a device, a chip family or an architecture | [Porting](porting.md) |
+| Add a provider, or look up a `device.toml` field | [Charon](../charon.md), [device reference](../device-reference.md) |
+| Sign in with Ersa ID, link a computer to an account | [Identity](../features/identity.md), [Devices](../features/devices.md) |
 
 ## The system in one picture
 

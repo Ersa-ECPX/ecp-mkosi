@@ -117,7 +117,7 @@ class Converter:
                 i += 1
                 if language == "mermaid":      # drawn in the browser (see diagrams() below); the source stays readable if it cannot be
                     source = html.escape(chr(10).join(body), quote=True)
-                    out.append(f'<figure class="diagram"><div class="mermaid" data-src="{source}">{html.escape(chr(10).join(body), quote=False)}</div></figure>')
+                    out.append(f'<figure class="diagram" tabindex="0" role="button" aria-label="Enlarge diagram" title="Click to enlarge"><span class="zoom-hint">Enlarge</span><div class="mermaid" data-src="{source}">{html.escape(chr(10).join(body), quote=False)}</div></figure>')
                 else:
                     out.append(f'<pre><button class="copy" type="button">Copy</button><code>{html.escape(chr(10).join(body), quote=False)}</code></pre>')
             elif re.match(r"^#{1,6}\s", line):
@@ -431,6 +431,16 @@ article blockquote { margin:1.2rem 0; padding:.7rem 1.1rem; background:var(--cal
 article blockquote p { margin:.3rem 0; }
 code { background:var(--code); padding:.14rem .38rem; border-radius:.35rem; font:.87em ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace; }
 figure.diagram { margin:1.2rem 0; padding:1rem; border:1px solid var(--line); border-radius:.7rem; background:var(--panel); overflow:auto; text-align:center; }
+figure.diagram { position:relative; cursor:zoom-in; }
+figure.diagram .zoom-hint { position:absolute; top:.5rem; right:.6rem; font-size:.72rem; color:var(--dim); border:1px solid var(--line); background:var(--bg); border-radius:.4rem; padding:.1rem .5rem; opacity:0; transition:opacity .15s; pointer-events:none; }
+figure.diagram:hover .zoom-hint, figure.diagram:focus .zoom-hint { opacity:1; }
+#lightbox { position:fixed; inset:0; z-index:100; display:none; flex-direction:column; background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(3px); }
+#lightbox.on { display:flex; }
+#lightbox .bar { display:flex; gap:.5rem; align-items:center; justify-content:flex-end; padding:.6rem .9rem; border-bottom:1px solid var(--line); background:var(--bg); }
+#lightbox .bar span { margin-right:auto; color:var(--dim); font-size:.85rem; }
+#lightbox .bar button { border:1px solid var(--line); background:var(--bg); color:var(--text); border-radius:.5rem; padding:.3rem .75rem; cursor:pointer; font-size:.95rem; min-width:2.2rem; }
+#lightbox .stage { flex:1; overflow:auto; padding:1.2rem; text-align:center; cursor:grab; }
+#lightbox .stage svg { max-width:none !important; height:auto; background:var(--panel); border:1px solid var(--line); border-radius:.7rem; padding:1rem; }
 .mermaid:not([data-done]) { white-space:pre; text-align:left; font:.82rem/1.5 ui-monospace, monospace; color:var(--dim); }
 pre { position:relative; background:var(--code); border:1px solid var(--line); border-radius:.7rem; padding:1rem 1.1rem; overflow:auto; margin:1.1rem 0; }
 pre code { background:none; padding:0; font-size:.85rem; line-height:1.55; white-space:pre; }
@@ -489,6 +499,9 @@ footer { margin-top:3.5rem; padding-top:1.2rem; border-top:1px solid var(--line)
 <div class="toc" id="toc"></div>
 </div>
 </div>
+<div id="lightbox" aria-hidden="true" role="dialog" aria-label="Diagram"><div class="bar"><span>Scroll or drag to move. + and - to zoom, 0 to fit, Esc to close.</span>
+<button type="button" data-z="-" aria-label="Zoom out">&minus;</button><button type="button" data-z="0" aria-label="Fit">Fit</button><button type="button" data-z="+" aria-label="Zoom in">+</button><button type="button" data-z="x" aria-label="Close">Close</button></div>
+<div class="stage" id="stage"></div></div>
 <noscript><style>.page{display:block!important}aside,.toc{display:none}</style></noscript>
 <script>
 const NAV = {{NAV}};
@@ -567,6 +580,42 @@ function diagrams(page, again) {
     mermaid.run({ nodes }).then(() => nodes.forEach(n => n.dataset.done = "1")).catch(() => {});
   }).catch(() => {});
 }
+// Click a diagram to open it large in a window of its own: it fits the window first, then zooms, scrolls and drags.
+const box = $("#lightbox"), stage = $("#stage");
+let zoom = 1, base = 0, opener = null;
+function sizeDiagram() {
+  const svg = stage.querySelector("svg"); if (!svg) return;
+  svg.style.width = Math.round(base * zoom) + "px";
+}
+function openDiagram(fig) {
+  const svg = fig.querySelector("svg"); if (!svg) return;                // not drawn (offline): nothing to enlarge
+  const copy = svg.cloneNode(true); copy.removeAttribute("height"); copy.removeAttribute("width"); copy.style.maxWidth = "none";
+  const vb = (svg.getAttribute("viewBox") || "").split(/\s+/).map(Number), natural = vb[2] || svg.getBoundingClientRect().width;
+  stage.replaceChildren(copy); opener = fig;
+  base = Math.round(Math.min(innerWidth * 0.94, natural * 2.5)); zoom = 1; sizeDiagram();     // fit the window; a small diagram is enlarged at most 2.5 times
+  box.classList.add("on"); box.setAttribute("aria-hidden", "false"); stage.scrollTo(0, 0); stage.focus?.();
+}
+function closeDiagram() { box.classList.remove("on"); box.setAttribute("aria-hidden", "true"); stage.replaceChildren(); opener?.focus?.(); opener = null; }
+function zoomBy(f) { zoom = f === 0 ? 1 : Math.max(0.3, Math.min(6, zoom * f)); sizeDiagram(); }
+document.addEventListener("click", e => { const fig = e.target.closest?.("figure.diagram"); if (fig && !box.classList.contains("on")) openDiagram(fig); });
+document.addEventListener("keydown", e => {
+  const fig = document.activeElement?.closest?.("figure.diagram");
+  if (fig && (e.key === "Enter" || e.key === " ") && !box.classList.contains("on")) { e.preventDefault(); openDiagram(fig); return; }
+  if (!box.classList.contains("on")) return;
+  if (e.key === "Escape") { e.stopImmediatePropagation(); closeDiagram(); }
+  else if (e.key === "+" || e.key === "=") zoomBy(1.25);
+  else if (e.key === "-") zoomBy(0.8);
+  else if (e.key === "0") zoomBy(0);
+}, true);
+box.addEventListener("click", e => {
+  const z = e.target.dataset?.z;
+  if (z === "x" || e.target === box) closeDiagram(); else if (z === "+") zoomBy(1.25); else if (z === "-") zoomBy(0.8); else if (z === "0") zoomBy(0);
+});
+stage.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 0.9); } }, { passive: false });
+let drag = null;
+stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, l: stage.scrollLeft, t: stage.scrollTop }; stage.setPointerCapture(e.pointerId); stage.style.cursor = "grabbing"; });
+stage.addEventListener("pointermove", e => { if (drag) { stage.scrollLeft = drag.l - (e.clientX - drag.x); stage.scrollTop = drag.t - (e.clientY - drag.y); } });
+stage.addEventListener("pointerup", () => { drag = null; stage.style.cursor = ""; });
 addEventListener("hashchange", show); show();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let shown = [], selected = -1;

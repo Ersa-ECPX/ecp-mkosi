@@ -42,7 +42,7 @@ See [updates](updates.md) for how the update keys are used.
 ## Limits
 
 - No first-boot front end of our own: GNOME Initial Setup creates the account.
-- No device-management agent, device identity or enrolment; only the state it would use exists.
+- No device-management agent. A computer can be linked to an Ersa ID account and reports a small health check-in ([devices](devices.md)); there is no policy channel, remote command or fleet view.
 
 See also: [management service](management-service.md), [updates](updates.md).
 

@@ -1,6 +1,8 @@
 # Devices and diagnostics (design)
 
-Status: a design, nothing is built. It describes what to build and what it may collect, so that it can be reviewed before code.
+Status: **Devices is built** (linking a computer and the signed check-in: see [Devices](features/devices.md) for what exists and how it works);
+**diagnostics is only a design** (no code, no settings, no command). This page keeps the reasoning and the plan, and says where the
+built part differs from the first draft. It describes what may be collected, so that it can be reviewed before code.
 It extends [identity](features/identity.md) (sign in with Ersa ID) and the "management backend" half of
 [provisioning](provisioning.md).
 
@@ -11,7 +13,7 @@ It extends [identity](features/identity.md) (sign in with Ersa ID) and the "mana
 | What it is | Linking this computer to your Ersa ID so you can see and manage it from your account | Anonymous reports that help us find and fix problems |
 | Needs sign-in | Yes: the person links the computer | No: works without an account |
 | Identifier | A device id, tied to the account | A random install id, tied to nothing, rotated every 30 days |
-| Default | Off until the person links it | **On**, one visible switch, one click to turn off |
+| Default | `devices.enabled` is on, but nothing is sent until the person links the computer | **On**, one visible switch, one click to turn off (not built) |
 | Setting | `devices.enabled` (turns the feature off for a company) | `telemetry.enabled` |
 
 They never share an identifier. A diagnostics report cannot be matched to an account or to a linked device, and switching one off
@@ -25,20 +27,20 @@ Only these fields. Anything else needs a change to this page first.
 | --- | --- | --- |
 | `schema` | `1` | so the server can read old reports |
 | `version`, `arch` | `1.0.2`, `x86_64` | which image is running |
-| `slot`, `update_state` | `a`, `confirmed` / `waiting` / `rolled_back` | whether updates land safely |
+| `slot`, `update_state` | `a`, `idle` / `pending-reboot` (the code declares `available`, `staged` and `failed` too but does not send them yet) | whether updates land safely |
 | `boot_ok` | `true` | did the last boot reach the desktop |
 | `encrypted`, `tpm` | `true`, `true` | is the data volume encrypted, is there a TPM |
-| `hardware` | `{"cpu_family": "amd-zen4", "ram_gb": 16}` | what to test on; coarse, no serial numbers |
 
 Never sent: file names or contents, the list of apps or bundles, browsing, user names, host name, MAC addresses, serial numbers, the
-recovery key or any key, or the computer's IP address (the server must not store it; see below). A linked device also sends its
-name (chosen by the person) and nothing else beyond the table.
+recovery key or any key, or the computer's IP address (the server must not store it; see below). The check-in carries nothing beyond the table: the name
+(chosen by the person) is sent once, when linking, and a `hardware` field of the first draft was dropped.
 
 Diagnostics adds one more thing: **failure events**, a short fixed reason code and a version. Examples: `update_rolled_back:boot`,
 `boot_failed:initrd`. No logs.
 
 `foundation devices show` prints the exact report that would be sent next (that command exists; `foundation telemetry` does not, because
-diagnostics is not built), and `foundation devices status` shows the link, how the key is kept and the last attempt. What the software
+diagnostics is not built), `foundation devices status` shows the link, how the key is kept and the last attempt, and `foundation devices
+checkin` reports at once. What the software
 sends is what the person can read.
 
 ## Devices: how a computer is linked
@@ -53,9 +55,10 @@ Devices page and `/api/oauth/me/devices`); the first design below this line assu
    the key to the TPM at rest; the key is unsealed into memory to sign, so root on the running computer can still use it. Only the
    public half leaves.
 2. The person signs in with Ersa ID (the device flow that already exists), then runs **Link this computer** in Deck or
-   `foundation devices link`. The person's own client asks foundationd for the public key (`Devices.PrepareLink`), registers it with
-   Prism using the person's token (scope `devices:write`; the token never reaches foundationd), and tells foundationd the id Prism
-   returned (`Devices.CompleteLink`). Prism first hands out a challenge, and the client has foundationd sign it (`Devices.SignLink`):
+   `foundation devices link`. The person's own client asks Prism for a challenge using the person's token (scope `devices:write`; the token
+   never reaches foundationd), has foundationd sign it (`Devices.SignLink`, which also makes the key; `Devices.PrepareLink` exists but the client
+   does not call it), registers the public key with Prism, and tells foundationd the id Prism returned (`Devices.CompleteLink`). Prism first
+   hands out the challenge, and
    Prism links the key only if the signature over `prism-device-link.<challenge>.<public key>` checks, so someone who merely knows a
    public key cannot claim it. foundationd signs only that one form and refuses any other input, so it is no signing oracle. The address of the account service is the setting `devices.url`, not an argument, so a call
    cannot send reports somewhere else.
@@ -65,7 +68,8 @@ Devices page and `/api/oauth/me/devices`); the first design below this line assu
    request is sent by a child process that has dropped root (the key is used first, then the network is touched without privilege),
    does not follow redirects and reads at most a few kilobytes of any answer.
 4. **Unlinking** works from the website (the person removes the computer; its next check-in is refused) and from the computer
-   (`foundation devices unlink`, Deck), which forgets the link and the key. A refusal never deletes the link by itself: Prism answers
+   (`foundation devices unlink`, Deck), which removes the computer from the account first and then forgets the link and the key
+   (`--local` forgets it here only). A refusal never deletes the link by itself: Prism answers
    the same way for an unlinked computer and for other signature problems, so the person decides.
 
 A computer belongs to one account. A computer shared by several people is linked by one person; each user's own settings are a
@@ -88,19 +92,19 @@ separate matter (settings sync, later).
   management daemon of its own. The hook has not been run against a real NetworkManager or under SELinux: if it does nothing, look for
   denials (`ausearch -m avc -ts recent`) and run `journalctl -u foundation-devices-online`.
 - Without a linked device the request is anonymous: the random install id and the diagnostics fields only (not built).
-- Reports go to `telemetry.url` and `devices.url` (settings, so a company can point them at its own backend or leave them empty).
-  Nothing is sent when the URL is empty or the switch is off.
+- Reports go to `devices.url` (a setting, so a company can point it at its own backend); `telemetry.url` is part of the unbuilt diagnostics.
+  Nothing is sent when the switch is off or the computer is not linked.
 - Nothing runs from the initrd or before the first boot is complete.
 
 ## Where the switch lives
 
 - **Installer:** one line on the encryption/sign-in step area says diagnostics are on and why, with the switch next to it. It writes
   `telemetry.enabled` into the installed system. A preseed file can set it.
-- **Deck:** a Privacy page (diagnostics switch and "Show what is sent") and a Devices page (this computer's link, and the list of
-  the person's computers from the backend).
-- **Command line:** `foundation telemetry status|show|on|off`, `foundation devices status|link|unlink|list`.
-- **foundationd:** `Devices` and `Telemetry` D-Bus interfaces, polkit actions `org.ersa.foundation.devices` and `.telemetry`. Reads
-  need no authorization; changing the switch or the link does.
+- **Deck:** a Privacy page (diagnostics switch and "Show what is sent"; not built). The device link and the list of the person's computers are
+  groups on the Ersa ID page (built).
+- **Command line:** `foundation telemetry status|show|on|off` (not built), `foundation devices status|show|link|unlink|checkin` (built; there is no `list`: the list is in Deck).
+- **foundationd:** the `Devices` D-Bus interface and polkit action `org.ersa.foundation.devices` exist; a `Telemetry` interface and action do
+  not. Reads need no authorization; changing the link does.
 
 ## The backend (a separate service)
 

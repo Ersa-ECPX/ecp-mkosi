@@ -19,12 +19,13 @@ designed to.
 | Understand how a device, its layers and its disk are described | [device-model](device-model.md), [device.toml reference](device-reference.md), [charon](charon.md) |
 | Build an image, run tests | [building-and-testing](features/building-and-testing.md), [ota-test](ota-test.md) |
 | Know what each script does, or serve an update | [scripts](scripts.md) |
+| Port a device or platform | [Porting](guide/porting.md) |
 | Change the code | [../foundation/README.md](../foundation/README.md) |
 
 ## Pages
 
 **Platform guide:** [overview](guide/overview.md) · [building](guide/building.md) · [signing](guide/signing.md) · [releasing](guide/releasing.md) ·
-[deploying](guide/deploying.md) · [boot methods and providers](guide/boot-methods.md) · [foundation](guide/foundation.md)
+[deploying](guide/deploying.md) · [boot methods and providers](guide/boot-methods.md) · [foundation](guide/foundation.md) · [porting a device](guide/porting.md)
 
 **Architecture:** [boot and slots](features/boot-and-slots.md) · [storage](features/storage-and-persistence.md) ·
 [SELinux](features/selinux.md) · [encryption](features/encryption.md) · [updates](features/updates.md) · [hosting updates](ota-hosting.md) ·
@@ -34,7 +35,7 @@ designed to.
 [configuration](features/configuration.md) · [deploy](features/deploy.md) · [system extensions](features/system-extensions.md) ·
 [remote access](features/remote-access.md) · designs: [foundationd](foundationd.md), [provisioning](provisioning.md), [devices and diagnostics](devices-and-telemetry.md)
 
-**Identity:** [sign in with Ersa ID](features/identity.md)
+**Identity:** [sign in with Ersa ID](features/identity.md) · [link a computer to your account](features/devices.md)
 
 **Software:** [applications](features/applications.md) · [repositories and bundles](features/repositories-and-bundles.md) ·
 [multimedia and fonts](features/multimedia-and-fonts.md)

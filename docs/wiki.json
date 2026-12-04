@@ -41,6 +41,10 @@
         {
           "path": "docs/guide/foundation.md",
           "label": "foundation"
+        },
+        {
+          "path": "docs/guide/porting.md",
+          "label": "Porting a device"
         }
       ]
     },
@@ -115,6 +119,10 @@
           "label": "Command line (foundation)"
         },
         "docs/features/configuration.md",
+        {
+          "path": "docs/features/devices.md",
+          "label": "Devices"
+        },
         {
           "path": "docs/features/deploy.md",
           "label": "Deploy (install to a disk)"
