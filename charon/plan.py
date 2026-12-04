@@ -163,7 +163,7 @@ def validate(path, m):
             if not (isinstance(k, dict) and isinstance(k.get("name"), str) and isinstance(k.get("size_bytes"), int)):
                 fail("storage.super.keep entries need name (string) and size_bytes (integer)")
     else:
-        from .gpt import layouts
+        from .disk import layouts
         try:
             layouts(m, m["codename"])
         except CharonError as error:
@@ -263,33 +263,23 @@ def plan_partitions(m):
 
 
 def plan_gpt(path, m):
-    """Check the `system` layout of storage.gpt: the root slots against the image limit, the hash partitions against the roots."""
-    from .gpt import layouts, verity_bytes as hash_area
-    parts = layouts(m, m["codename"])["system"]
-    roots = [p for p in parts if p["type"] == "root"]
-    hashes = {p.get("verity_match", "root"): p for p in parts if p.get("verity") == "hash"}
+    """Check the `storage.gpt` numbers: the image limit against a slot, the hash partition against the root it covers."""
+    from .disk import numbers, slots, verity_bytes as hash_area
+    disk, _ = numbers(m, m["codename"])
+    count = len(slots(m))
+    root, tree = disk["root"][1], disk["verity"][1]
+    need = hash_area(root) if m["layout"]["verity"] else 0
     problems = []
-    slots = {"ab": 2, "staged": 1, "single": 1}[m["layout"]["mode"]]
-    if len(roots) != slots:
-        problems.append(f"layout.mode {m['layout']['mode']} needs {slots} root partition(s) in storage.gpt.system, found {len(roots)}")
-    unsized = [p["label"] for p in roots if p["max_bytes"] is None]
-    if unsized:
-        problems.append(f"root partition(s) without a size: {', '.join(unsized)}")
-    root_size = min((p["max_bytes"] for p in roots if p["max_bytes"]), default=0)
-    if m["layout"]["image_max_bytes"] > root_size:
+    if m["layout"]["image_max_bytes"] > root:
         problems.append("layout.image_max_bytes is larger than the root slot")
-    need = 0
-    for p in parts:
-        if p.get("verity") == "data" and p["max_bytes"]:
-            need = max(need, hash_area(p["max_bytes"]))
-            partner = hashes.get(p.get("verity_match", "root"))
-            if partner["min_bytes"] is not None and partner["min_bytes"] < hash_area(p["max_bytes"]):
-                problems.append(f"the hash partition {partner['label']} ({partner['min_bytes']}) is smaller than {p['label']} needs ({hash_area(p['max_bytes'])})")
-    if m["layout"]["verity"] and not hashes:
-        problems.append("layout.verity is true but storage.gpt.system has no verity hash partition")
-    listing = [(p["label"] + ("" if p["max_bytes"] else " (minimum, grows)"), p["max_bytes"] or p["min_bytes"] or 0) for p in parts if p["min_bytes"] or p["max_bytes"]]
-    return {"kind": "gpt-repart", "partitions": listing, "minimum_disk": sum(sz for _, sz in listing),
-            "hash_needed": need, "image_max_bytes": m["layout"]["image_max_bytes"], "root_slot_bytes": root_size,
+    if need > tree:
+        problems.append(f"the hash partition ({tree}) is smaller than a full slot needs ({need})")
+    listing = [("ECP-ESP", disk["esp"][1])] + ([("ECP-RECOVERY", disk["recovery"][1])] if "recovery" in disk else [])
+    for slot in "ab"[:count]:
+        listing += [(f"ecp-root-{slot}", root), (f"ecp-verity-{slot}", tree)]
+    listing.append(("ECP-DATA (minimum, grows)", disk["data"][1]))
+    return {"kind": "gpt-repart", "partitions": listing, "minimum_disk": sum(size for _, size in listing),
+            "hash_needed": need, "image_max_bytes": m["layout"]["image_max_bytes"], "root_slot_bytes": root,
             "problems": problems, "fits": not problems}
 
 

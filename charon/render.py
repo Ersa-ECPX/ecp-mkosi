@@ -42,6 +42,7 @@ def render(dev):
         files["mkosi.conf.d/10-profile-installer.conf"] = (header + "[Match]\nProfiles=installer\n\n[Output]\nSplitArtifacts=\n"
                                                            "SplitArtifacts=" + ",".join(boot.installer_split) + "\n")
     files.update({f"mkosi.extra/{rel}": content for rel, content in boot.extra.items()})
+    files.update({f"mkosi.extra/{rel}": content for rel, content in dev.provider("layout").image_files(dev).items()})
     files.update(dev.provider("layout").files(dev, header))
     # Repart definitions that are maintained by hand remain inputs to the rendered tree.
     for directory in sorted(dev.dir.glob("mkosi.repart.*")):

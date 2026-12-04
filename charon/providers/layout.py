@@ -4,10 +4,14 @@ from ..registry import registry
 
 @registry.provides("layout", "gpt-repart")
 class GptRepart:
-    """The partitions are modelled in device.toml ([[storage.gpt.<layout>]], charon/gpt.py); this writes the systemd-repart files."""
+    """Five sizes in device.toml ([storage.gpt], charon/disk.py) become the systemd-repart files and the disk description in the image."""
     def files(self, dev, header):
-        from ..gpt import files
+        from ..disk import files
         return files(dev, header)
+
+    def image_files(self, dev):
+        from ..disk import image_files
+        return image_files(dev)
 
 
 @registry.provides("layout", "android-super")
@@ -15,9 +19,18 @@ class AndroidSuper:
     def files(self, dev, header):
         return {}
 
+    def image_files(self, dev):
+        return {}
+
 
 @registry.provides("layout", "android-partitions")
 class AndroidPartitions:
+    def image_files(self, dev):
+        """The phone's existing partitions, in the same description a gpt-repart image carries: one slot, no ESP, no recovery."""
+        from ..disk import description
+        p = dev.get("storage.partitions", dict)
+        return description(0, 0, p["root_bytes"], p["verity_bytes"], p["data_min_bytes"], 1)
+
     def files(self, dev, header):
         p, verity = dev.get("storage.partitions", dict), dev.get("layout.verity", bool)
         root = ["[Partition]", "Type=root", "Label=ecp-root", "Format=erofs", "CopyFiles=/", "ExcludeFiles=/var/", "ExcludeFiles=/home/",

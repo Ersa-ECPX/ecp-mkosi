@@ -38,8 +38,8 @@ def _field(rows: list[tuple[str, str]], label: str, data: dict, key: str, *, siz
 
 
 def _bytes(value):
-    from .gpt import parse_size
-    return parse_size(value, "size")
+    from .disk import parse_size
+    return _size(parse_size(value, "size"))
 
 
 def _partitions(data: dict) -> list[tuple[str, str, str]]:
@@ -48,10 +48,14 @@ def _partitions(data: dict) -> list[tuple[str, str, str]]:
     kind = layout.get("kind")
     rows = []
     if kind == "gpt-repart":
-        for part in storage.get("gpt", {}).get("system", []):
-            size = part.get("size") or part.get("min")
-            rows.append((f"`{part.get('label', part.get('name', '?'))}`", _size(_bytes(size)) if size else "as large as its contents",
-                         part.get("why", "").split(".")[0] or part.get("type", "")))
+        gpt = storage.get("gpt", {})
+        slots = ("A", "B") if layout.get("mode") == "ab" else ("A",)
+        rows.append(("ESP", _bytes(gpt["esp"]), "EFI boot files"))
+        if "recovery" in gpt:
+            rows.append(("Recovery", _bytes(gpt["recovery"]), "Recovery image"))
+        for slot in slots:
+            rows += [(f"Root {slot}", _bytes(gpt["root"]), "Read-only root image"), (f"Verity {slot}", _bytes(gpt["verity"]), "Root hash tree")]
+        rows.append(("Data", _bytes(gpt["data"]), "Persistent data (minimum)"))
     elif kind == "android-partitions":
         parts = storage.get("partitions", {})
         specs = (("root", "Root image"), ("verity", "Root hash tree"),

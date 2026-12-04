@@ -37,143 +37,17 @@ mode = "ab"
 # equal to the slot until the real size is measured; not enforced by the build yet
 image_max_bytes = 8589934592
 
-# The disk, partition by partition (charon/gpt.py documents the keys). One array per layout: `system` is the normal image, `installer` and
-# `root` are the mkosi profiles of the same names. `charon render` writes systemd-repart definitions from these; `charon plan` checks
-# the sizes (a hash partition must be large enough for the root it covers, the image limit must fit the slot, the minimum disk size).
-[[storage.gpt.system]]
-name = "esp"
-type = "esp"
-label = "ECP-ESP"
-format = "vfat"
-size = "1G"
-copy = ["/boot:/", "/efi:/"]
-why = "Holds two root-slot UKIs (about 105 MiB each), the future recovery UKI and loader files."
+# The disk: five sizes. charon/disk.py makes the installed layout (A/B slots), the installer medium's and the update payload's from them.
+[storage.gpt]
+esp = "1G"            # boot loader and kernel images
+recovery = "1G"       # reserved for a recovery system, left unformatted
+root = "8G"           # one root slot (layout.mode "ab": two)
+verity = "96M"        # the dm-verity hash tree of one slot
+data = "10G"          # /var and /home: the minimum; the last partition takes the rest of the disk
 
-[[storage.gpt.system]]
-name = "recovery"
-type = "linux-generic"
-label = "ECP-RECOVERY"
-format = "empty"
-size = "1G"
-why = "Reserved for the recovery environment. Intentionally left unformatted until recovery work starts."
-
-[[storage.gpt.system]]
-name = "root-a"
-type = "root"
-label = "ecp-root-a"
-format = "erofs"
-size = "8G"
-copy = ["/"]
-exclude = ["/var/", "/home/"]
-read_only = true
-verity = "data"
-split = true
-why = "Root slot A: EROFS under dm-verity. Its hash tree is the next partition (ecp-verity-a). systemd finds the pair from the kernel image's roothash=: this partition's UUID is the first half of the root hash, the hash partition's the second half. The label never changes (slots are not named by version). mkosi puts roothash= on the kernel image's command line. Unverified: systemd-repart hashes the whole fixed-size partition here, while an update's hash tree covers only its image; the hash superblock records the block count either way."
-
-[[storage.gpt.system]]
-name = "root-verity-a"
-type = "root-verity"
-label = "ecp-verity-a"
-size = "96M"
-read_only = true
-verity = "hash"
-split = true
-
-[[storage.gpt.system]]
-name = "root-b"
-type = "root"
-label = "ecp-root-b"
-size = "8G"
-read_only = true
-why = "Root slot B: empty until the first update. Its hash partition (16) is empty too."
-
-[[storage.gpt.system]]
-name = "root-verity-b"
-type = "root-verity"
-label = "ecp-verity-b"
-size = "96M"
-read_only = true
-
-[[storage.gpt.system]]
-name = "data"
-type = "linux-generic"
-label = "ECP-DATA"
-format = "btrfs"
-min = "10G"
-copy = ["/var:/var", "/home:/home"]
-subvolumes = ["/var", "/home"]
-why = "The one writable volume: /var (system state, Flatpak apps, containers, the /etc overlay's upper layer) and /home (user data) are btrfs subvolumes that share its free space but can be snapshotted, backed up or reset separately. Each is a real mount (see mkosi.extra/etc/fstab), so SELinux labels /home by its own path; a bind mount of /var/home would not. Type is not \"var\" or \"home\": systemd-gpt-auto would then mount the whole volume at that path. At least what /var (8 GiB) and /home (2 GiB) used to get. Last partition, no maximum: it grows to fill a larger disk (first-boot growth is not set up yet)."
-
-[[storage.gpt.installer]]
-name = "esp"
-type = "esp"
-label = "ECP-ESP"
-format = "vfat"
-size = "512M"
-copy = ["/boot:/", "/efi:/"]
-why = "The installer sysext is not here: it lives on the data volume (/var/lib/extensions). One kernel image (about 105 MiB), the loader and room to spare."
-
-[[storage.gpt.installer]]
-name = "root"
-type = "root"
-label = "ecp-live"
-format = "erofs"
-minimize = true
-copy = ["/"]
-exclude = ["/var/", "/home/"]
-read_only = true
-verity = "data"
-why = "The medium's own root: the same image as an installed system, under dm-verity (hash tree in the next partition). It is found from the kernel image's roothash= on the disk it booted from, so an installed disk attached at the same time (same hash, other disk) cannot be taken for it. Labelled ecp-live so the installer never offers it as a slot. Exactly as large as its contents (about 5.8 GiB measured on the first build, most of it the payload), like the update image; the 96 MiB hash partition below is enough for a root of this size (a hash tree is about 1/128 of its data)."
-
-[[storage.gpt.installer]]
-name = "root-verity"
-type = "root-verity"
-label = "ecp-live-verity"
-size = "96M"
-read_only = true
-verity = "hash"
-
-[[storage.gpt.installer]]
-name = "data"
-type = "linux-generic"
-label = "ECP-LIVE"
-format = "btrfs"
-size = "512M"
-copy = ["/var:/var", "/home:/home"]
-subvolumes = ["/var", "/home"]
-why = "A tiny writable volume for the live session: /var (logs, the /etc overlay's upper layer) and /home. Not ECP-DATA: an installed disk has a volume of that name, and a disk with the same label as the one this medium mounts for /var made the live session take the installed disk's data volume, which then counted as \"in use\"."
-
-[[storage.gpt.root]]
-name = "esp"
-type = "esp"
-label = "ECP-ESP"
-format = "vfat"
-size = "256M"
-copy = ["/boot:/", "/efi:/"]
-why = "Holds the kernel image (about 105 MiB) so the build is a complete, bootable-shaped image; the payloads are split out of it, so this partition itself is not published."
-
-[[storage.gpt.root]]
-name = "root"
-type = "root"
-label = "ecp-root-a"
-format = "erofs"
-minimize = true
-copy = ["/"]
-exclude = ["/var/", "/home/"]
-read_only = true
-verity = "data"
-split = true
-why = "The update payload: the root filesystem as small as its contents, under dm-verity, with its hash tree in the next partition. Both are split out (SplitArtifacts=partitions) together with ecp_<version>.roothash; scripts/make-update-archive turns them into a format 2 update."
-
-[[storage.gpt.root]]
-name = "root-verity"
-type = "root-verity"
-label = "ecp-verity-a"
-minimize = true
-read_only = true
-verity = "hash"
-split = true
-
+[storage.gpt.installer]
+esp = "512M"          # the installer medium, and the throwaway disk the update payload is made on
+data = "512M"         # the live session's writable volume
 
 [build]
 container_platform = "linux/amd64"
