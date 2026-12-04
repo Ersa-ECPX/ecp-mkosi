@@ -202,7 +202,10 @@ def main(argv):
         size = parts["data_bytes"] // 4096 * 4096
         raw = Path(tmp) / "data.raw"
         subprocess.run(["truncate", "-s", str(size), str(raw)], check=True)
-        subprocess.run(["mkfs.btrfs", "-q", "-f", "-L", "ECP-DATA", "--rootdir", str(seed), "--subvol", "rw:var", "--subvol", "rw:home", str(raw)],
+        # mkfs.btrfs writes the owner of the seed files; run as an ordinary user they would belong to that user, and systemd-tmpfiles refuses
+        # to create anything under a /var that is not root's. A user namespace that maps the user to root writes uid 0.
+        as_root = [] if os.geteuid() == 0 else ["unshare", "--map-root-user"]
+        subprocess.run([*as_root, "mkfs.btrfs", "-q", "-f", "-L", "ECP-DATA", "--rootdir", str(seed), "--subvol", "rw:var", "--subvol", "rw:home", str(raw)],
                        check=True)
         (out / "data.simg").unlink(missing_ok=True)
         write_sparse(raw, out / "data.simg")
