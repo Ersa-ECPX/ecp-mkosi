@@ -15,3 +15,8 @@ class Ecp:
 @registry.provides("source", "local")
 class Local:
     note = "Built into mkosi.packages/ by their own scripts"
+
+
+@registry.provides("source", "community")
+class Community:
+    note = "A third-party repository named by the layer's mkosi.sandbox/etc/zypp/repos.d/; not signed or built by us"

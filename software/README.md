@@ -10,7 +10,7 @@ software/arm64/packages.toml            packages that exist only for arm64 (none
 software/platform/qcom/                 userspace every Qualcomm phone SoC needs (firmware set, modem services, firmware loader)
 software/platform/qcom-msm8953/         the MSM8953 / SDM450 / SDM632 family: kernel, audio configuration, SoC user space
 software/desktop/packages.toml          the GNOME desktop, GNOME and developer applications, multimedia, fonts for every script
-software/mobile/packages.toml           a phone shell; no buildable device uses it yet
+software/mobile/packages.toml           Phosh, a phone shell, with the GNOME session it runs on (the Redmi 5 testbed); mkosi.sandbox/ adds its repository
 devices/<codename>/packages.toml        what is specific to one board (its firmware)
 ```
 
@@ -40,10 +40,10 @@ packages = ["NetworkManager", "wpa_supplicant"]
 [[extension]]                   # name, image, why: a system extension built elsewhere; noted, never installed
 ```
 
-`source`: `tumbleweed` is openSUSE Tumbleweed; `ecp` is compiled by `scripts/build-rpms` from a pinned source (spec in
+`source`: `tumbleweed` is openSUSE Tumbleweed; `community` is a third-party repository a layer adds in its `mkosi.sandbox/etc/zypp/repos.d/` (charon copies the layer's `mkosi.sandbox/` into the build's package manager configuration); `ecp` is compiled by `scripts/build-rpms` from a pinned source (spec in
 Ersa-ECPX/packages); `local` is built into `mkosi.packages/` by its own script (foundation, the boot splash theme).
 `planned = true` on a group or package documents something that is not packaged or does not exist yet: it appears in the generated file as a comment
-and is never installed (the phosh stack in `mobile`).
+and is never installed .
 
 ## Generated fragments
 

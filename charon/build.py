@@ -38,8 +38,24 @@ def resolve(target, root=ROOT, environ=None):
     return defaults[0]
 
 
+def sandbox_files(dev):
+    """Files a layer adds to the build's package manager configuration (mkosi.sandbox/), such as extra repositories."""
+    files = {}
+    for rel in layers(dev):
+        base = dev.root / rel / "mkosi.sandbox"
+        for path in sorted(base.rglob("*")) if base.is_dir() else []:
+            if path.is_file():
+                files[f"mkosi.sandbox/{path.relative_to(base)}"] = path.read_text()
+    return files
+
+
 def generated(dev):
-    return {**render(dev), **package_files(dev)}
+    files = {**render(dev), **package_files(dev)}
+    extra = sandbox_files(dev)
+    clash = sorted(set(files) & set(extra))
+    if clash:
+        raise CharonError(f"a layer's mkosi.sandbox/ would replace generated file(s): {', '.join(clash)}")
+    return {**files, **extra}
 
 
 def write_generated(dev, files):

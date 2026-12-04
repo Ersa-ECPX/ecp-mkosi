@@ -1,6 +1,7 @@
-# The mobile variant: a phone shell on top of the other lists. No buildable device uses it yet.
-# Checked against Tumbleweed on 2026-11-29: Plasma Mobile is packaged (plasma6-mobile, maliit-keyboard, kclock); phosh, phoc and squeekboard
-# are not, so the phosh stack is a planned alternative we would have to package. Choose one shell, not both.
+# The mobile variant: Phosh, a phone shell, on top of the other lists. Phosh runs on GNOME's session and its libraries, so the GNOME login
+# and settings pieces are here too; GNOME Shell stays because GDM's login screen is a GNOME Shell session.
+# Checked 2026-12-02: phosh, phoc and squeekboard are not in Tumbleweed OSS (aarch64); the community project home:alefnode:sdm845 builds
+# them for aarch64 (software/mobile/mkosi.sandbox), but its squeekboard does not install on today's Tumbleweed, so that one is ours. Moving them to Ersa-ECPX/packages (source = "ecp") is the plan once they run on hardware.
 schema = 1
 
 [[group]]
@@ -14,21 +15,47 @@ packages = [
 
 [[group]]
 name = "phone-shell"
-source = "ecp"
-planned = true
-why = "Phosh (shell), phoc (its compositor) and squeekboard (on-screen keyboard): not in Tumbleweed OSS, to be packaged"
+source = "community"
+why = "Phosh (shell) and phoc (its compositor), from home:alefnode:sdm845; the rest of their libraries come as dependencies"
 packages = [
   "phosh",
   "phoc",
+]
+
+[[group]]
+name = "phone-keyboard"
+source = "ecp"
+why = "squeekboard, Phosh's on-screen keyboard: the community build needs an older libgnome-desktop than Tumbleweed has, so we build it (Ersa-ECPX/packages)"
+packages = [
   "squeekboard",
 ]
 
 [[group]]
-name = "plasma-mobile"
+name = "gnome-session"
 source = "tumbleweed"
-why = "Plasma Mobile, its on-screen keyboard (maliit) and the KDE clock; the compositor and workspace (kwin6, plasma6-workspace) come as dependencies, which is not checked here"
+why = "What Phosh runs on: the session, login screen (GDM, a GNOME Shell session), Initial Setup, Settings, keyring, portals, user directories"
 packages = [
-  "plasma6-mobile",
-  "maliit-keyboard",
-  "kclock",
+  "gdm",
+  "gdm-branding-upstream",
+  "gnome-shell",
+  "gnome-session",
+  "gnome-initial-setup",
+  "gnome-control-center",
+  "gnome-keyring",
+  "gnome-bluetooth",
+  "xdg-desktop-portal-gnome",
+  "xdg-desktop-portal-gtk",
+  "xdg-user-dirs",
+  "xdg-utils",
+  "xwayland",
+  "geoclue2",
+]
+
+[[group]]
+name = "basic-apps"
+source = "tumbleweed"
+why = "Enough to look around on a testbed: terminal and files"
+packages = [
+  "gnome-console",
+  "nautilus",
 ]

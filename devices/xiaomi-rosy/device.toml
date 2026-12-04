@@ -7,7 +7,7 @@ status = "planned"
 arch = "arm64"
 
 [software]
-variant = "gnome-mobile"
+variant = "mobile"
 platforms = ["qcom", "qcom-msm8953"]   # general to specific
 
 [kernel]

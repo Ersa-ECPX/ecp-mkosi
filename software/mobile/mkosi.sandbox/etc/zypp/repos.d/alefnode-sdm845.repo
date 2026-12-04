@@ -1,0 +1,10 @@
+# Phosh, phoc, squeekboard and their libraries for aarch64 (home:alefnode:sdm845, a community OBS project; not openSUSE's).
+# Lower priority than the Tumbleweed repository (a larger number), so it only supplies what Tumbleweed does not have.
+[alefnode-sdm845]
+name=home:alefnode:sdm845 (community)
+enabled=1
+autorefresh=1
+baseurl=https://download.opensuse.org/repositories/home:/alefnode:/sdm845/standard/
+gpgcheck=1
+gpgkey=https://download.opensuse.org/repositories/home:/alefnode:/sdm845/standard/repodata/repomd.xml.key
+priority=110
