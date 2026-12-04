@@ -29,8 +29,7 @@ as confirmation). Language and time zone are written into the installed `/etc`; 
 | Root slot B + hash tree | 8 GiB + 96 MiB | empty, for the next update |
 | `ECP-DATA` | the rest | btrfs, subvolumes `var` and `home` |
 
-The smallest usable disk is about 28 GiB. Sizes and labels live in `backends/layout.py`. The recovery size there (2 GiB)
-differs from `[[storage.gpt.system]]` in `devices/pc-x86-64/device.toml` (1G): a known mismatch that makes the comparison test fail.
+The smallest usable disk is about 28 GiB. The sizes come from `/usr/share/foundation/disk.json`, which the image build writes from `[storage.gpt]` in `device.toml` (labels stay in `backends/layout.py`).
 
 ## How it works
 

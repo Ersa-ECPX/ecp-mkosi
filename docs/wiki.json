@@ -11,16 +11,64 @@
       ]
     },
     {
+      "title": "Platform guide",
+      "blurb": "Building, signing, releasing and deploying the platform, with diagrams.",
+      "pages": [
+        {
+          "path": "docs/guide/overview.md",
+          "label": "Platform guide"
+        },
+        {
+          "path": "docs/guide/building.md",
+          "label": "Building"
+        },
+        {
+          "path": "docs/guide/signing.md",
+          "label": "Signing"
+        },
+        {
+          "path": "docs/guide/releasing.md",
+          "label": "Releasing"
+        },
+        {
+          "path": "docs/guide/deploying.md",
+          "label": "Deploying"
+        },
+        {
+          "path": "docs/guide/boot-methods.md",
+          "label": "Boot methods and providers"
+        },
+        {
+          "path": "docs/guide/foundation.md",
+          "label": "foundation"
+        }
+      ]
+    },
+    {
+      "title": "Reference",
+      "blurb": "The build driver and the device manifest.",
+      "pages": [
+        {
+          "path": "docs/charon.md",
+          "label": "Charon"
+        },
+        {
+          "path": "docs/device-model.md",
+          "label": "Device model"
+        },
+        {
+          "path": "docs/device-reference.md",
+          "label": "device.toml reference"
+        }
+      ]
+    },
+    {
       "title": "Architecture",
       "blurb": "How the system is put together: the boot chain, storage, security labels and updates.",
       "pages": [
         {
           "path": "docs/architecture.md",
           "label": "Architecture overview"
-        },
-        {
-          "path": "docs/device-model.md",
-          "label": "Device model"
         },
         {
           "path": "docs/features/boot-and-slots.md",

@@ -12,8 +12,7 @@ The OS is separated from what must survive updates (settings, data). Two root sl
 | Root slot A / B | 8 GiB each, with a 96 MiB hash partition | EROFS, read-only, dm-verity | the operating system, the next or previous version |
 | `ECP-DATA` | the rest (at least 10 GiB) | btrfs | subvolumes `var` (at `/var`) and `home` (at `/home`) |
 
-The recovery size is inconsistent: `foundation/foundationd/backends/layout.py` says 2 GiB and
-the `recovery` partition in `[[storage.gpt.system]]` in `devices/pc-x86-64/device.toml` says 1G (a unit test fails on it, unresolved).
+The sizes (including recovery, 1 GiB) are written once, in `[storage.gpt]` of `devices/pc-x86-64/device.toml`. The build makes the image's own disk from them and writes them to `/usr/share/foundation/disk.json`, which `foundation` reads; they cannot differ.
 
 - `/usr` and the rest of the root are read-only; an update replaces the image whole.
 - `/etc` is an overlay: the image's `/etc` is the lower layer, local changes (users, network, machine ID, SSH host keys) are

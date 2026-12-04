@@ -52,8 +52,8 @@ The step-by-step build, what each script does, the device files and the common f
 
 ESP 1 GiB, recovery 1 GiB (reserved), root slot a and b (8 GiB EROFS each, each with a 96 MiB dm-verity hash partition), and
 `ECP-DATA` (btrfs, at least 10 GiB, `/var` and `/home` as subvolumes). `/etc` is an overlay on `/var`. Details: [architecture](docs/architecture.md),
-[storage](docs/features/storage-and-persistence.md). Profiles: the partitions are modelled in `devices/pc-x86-64/device.toml` ([device model](docs/device-model.md)): the normal layout is `[[storage.gpt.system]]`, the installer medium
-(about 6 GiB, one verity root, a small data volume) `[[storage.gpt.installer]]`, the update payload `[[storage.gpt.root]]`.
+[storage](docs/features/storage-and-persistence.md). Profiles: the disk is five sizes in `devices/pc-x86-64/device.toml` ([device model](docs/device-model.md)); the installer medium
+(about 6 GiB, one verity root, a small data volume) and the update payload are made from the same numbers.
 
 ## Releases
 

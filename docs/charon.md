@@ -34,6 +34,36 @@ A provider is registered with `@registry.provides(kind, name)`. `Device.provider
 
 How a device, its layers, its disk model and its output tree fit together is in [device-model.md](device-model.md). Package lists load in common, architecture, boot method, TPM, platform, variant, and device order. A duplicate installed package fails. Planned packages stay in comments. `build` uses the rendered files in `out/<device>/config/` through explicit mkosi `--include` arguments; the sandbox path and repart directory references resolve in that tree. Repart definitions are generated from `[[storage.gpt.<layout>]]` in `device.toml` (charon/gpt.py); a device may still ship hand-written `mkosi.repart.*/` for a layout kind that does not generate them.
 
-## Done and next
+## How Charon works
 
-Charon now owns target resolution, build preparation, mkosi invocation, layout planning, initrd construction, delivery artifacts, and QEMU test dispatch. `build-rpms`, branding, splash, foundation package, source fetching, key selection, installer sysext, and payload staging remain subprocesses because they are independent build workflows. `install-raw` remains an explicit destructive disk writer; Charon does not call it. Hardware boot and full mkosi build validation remain to be done.
+```mermaid
+flowchart LR
+  DT["devices/NAME/device.toml"] --> DEV["Device: checked lookups"]
+  DEV --> PL["plan: validate, check the disk numbers"]
+  DEV --> RN["render: boot, layout, sandbox, repart, extra files"]
+  DEV --> PK["packages: one fragment per layer"]
+  RN --> PV["providers: boot, layout, initrd, delivery, source"]
+  PL --> OUT["out/NAME/config"]
+  RN --> OUT
+  PK --> OUT
+  OUT --> MK["mkosi --include ... --extra-tree ..."]
+```
+
+`Device` wraps the manifest and fails with the field's name instead of a `KeyError`. `render` asks the device's providers for their
+settings and merges them with the layers' own files into `out/<device>/config/`; `build` passes those to mkosi with explicit
+`--include` and `--extra-tree` arguments. Nothing generated is committed. The pages to read next:
+
+| Page | Covers |
+| --- | --- |
+| [Platform guide](guide/overview.md) | the system, and building, signing, releasing and deploying it |
+| [Boot methods and providers](guide/boot-methods.md) | what each provider does, a class diagram, how to write one |
+| [Device model](device-model.md) | layers, the disk model, the output tree, release file names |
+| [`device.toml` reference](device-reference.md) | every field |
+
+## Status
+
+Charon owns target resolution, build preparation, mkosi invocation, layout planning, initrd construction, delivery artifacts, the disk
+description and QEMU test dispatch. `build-rpms`, branding, splash, the foundation package, source fetching, key selection, the
+installer sysext and payload staging remain separate scripts because they are independent workflows. `install-raw` remains an
+explicit destructive disk writer; Charon never calls it. A full mkosi build of the layered, device-driven configuration on both devices
+and a hardware boot of the PC are still to be done.

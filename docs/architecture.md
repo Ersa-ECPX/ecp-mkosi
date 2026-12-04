@@ -3,6 +3,7 @@
 An immutable, image-based GNOME desktop built with mkosi from openSUSE Tumbleweed. The operating system is a read-only
 image in one of two root slots; updates write the other slot and fall back by themselves if it does not boot. One
 service, `foundationd`, is the only supported way to change the system; `foundation` and the installer are its clients.
+For how it is built, signed, released and deployed, with diagrams, see the [platform guide](guide/overview.md).
 
 ## Layers
 

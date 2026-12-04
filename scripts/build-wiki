@@ -115,7 +115,11 @@ class Converter:
                     body.append(lines[i])
                     i += 1
                 i += 1
-                out.append(f'<pre><button class="copy" type="button">Copy</button><code>{html.escape(chr(10).join(body), quote=False)}</code></pre>')
+                if language == "mermaid":      # drawn in the browser (see diagrams() below); the source stays readable if it cannot be
+                    source = html.escape(chr(10).join(body), quote=True)
+                    out.append(f'<figure class="diagram"><div class="mermaid" data-src="{source}">{html.escape(chr(10).join(body), quote=False)}</div></figure>')
+                else:
+                    out.append(f'<pre><button class="copy" type="button">Copy</button><code>{html.escape(chr(10).join(body), quote=False)}</code></pre>')
             elif re.match(r"^#{1,6}\s", line):
                 level = len(line) - len(line.lstrip("#"))
                 raw = line[level:].strip()
@@ -426,6 +430,8 @@ article h1:hover .anchor, article h2:hover .anchor, article h3:hover .anchor { o
 article blockquote { margin:1.2rem 0; padding:.7rem 1.1rem; background:var(--callout); border-left:3px solid var(--accent); border-radius:0 .6rem .6rem 0; }
 article blockquote p { margin:.3rem 0; }
 code { background:var(--code); padding:.14rem .38rem; border-radius:.35rem; font:.87em ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace; }
+figure.diagram { margin:1.2rem 0; padding:1rem; border:1px solid var(--line); border-radius:.7rem; background:var(--panel); overflow:auto; text-align:center; }
+.mermaid:not([data-done]) { white-space:pre; text-align:left; font:.82rem/1.5 ui-monospace, monospace; color:var(--dim); }
 pre { position:relative; background:var(--code); border:1px solid var(--line); border-radius:.7rem; padding:1rem 1.1rem; overflow:auto; margin:1.1rem 0; }
 pre code { background:none; padding:0; font-size:.85rem; line-height:1.55; white-space:pre; }
 .copy { position:absolute; top:.45rem; right:.45rem; font-size:.72rem; border:1px solid var(--line); background:var(--bg); color:var(--dim); border-radius:.4rem; padding:.15rem .55rem; cursor:pointer; opacity:0; }
@@ -541,9 +547,25 @@ function show() {
   for (const a of nav.querySelectorAll("a")) a.classList.toggle("current", a.dataset.id === key);
   document.title = pages.get(key).dataset.title + " | Ersa Compute Platform";
   $("#side").classList.remove("open");
-  contents(pages.get(key), key); pager(key);
+  contents(pages.get(key), key); pager(key); diagrams(pages.get(key));
   const target = anchor && document.getElementById(anchor);
   if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+}
+// Diagrams are Mermaid, loaded from a CDN the first time a page that has one is shown. Offline, the diagram's source stays on the page.
+let mermaidLoad = null;
+function diagrams(page, again) {
+  const nodes = [...page.querySelectorAll(".mermaid")].filter(n => again || !n.dataset.done);
+  if (!nodes.length) return;
+  mermaidLoad = mermaidLoad || new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.min.js"; s.onload = resolve; s.onerror = reject; document.head.append(s);
+  });
+  mermaidLoad.then(() => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict", flowchart: { htmlLabels: true } });
+    for (const n of nodes) { n.textContent = n.dataset.src; n.removeAttribute("data-processed"); }
+    mermaid.run({ nodes }).then(() => nodes.forEach(n => n.dataset.done = "1")).catch(() => {});
+  }).catch(() => {});
 }
 addEventListener("hashchange", show); show();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -584,6 +606,7 @@ if (saved) root.dataset.theme = saved;
 $(".theme").addEventListener("click", () => {
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+  const open = document.querySelector(".page.on"); if (open) diagrams(open, true);
 });
 </script>
 </body>

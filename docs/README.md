@@ -10,17 +10,21 @@ designed to.
 
 | I want to... | Read |
 | --- | --- |
+| Understand the platform: build, sign, release, deploy | [Platform guide](guide/overview.md) |
 | Understand the design and what is verified | [architecture.md](architecture.md) |
 | Install it | [installer-app](features/installer-app.md), [deploy](features/deploy.md) |
 | Manage it in a window | [deck](features/deck.md) |
 | Add software | [applications](features/applications.md), [repositories and bundles](features/repositories-and-bundles.md) |
 | Use the command line | [foundation-cli](features/foundation-cli.md) |
-| Understand how a device, its layers and its disk are described | [device-model](device-model.md), [charon](charon.md) |
+| Understand how a device, its layers and its disk are described | [device-model](device-model.md), [device.toml reference](device-reference.md), [charon](charon.md) |
 | Build an image, run tests | [building-and-testing](features/building-and-testing.md), [ota-test](ota-test.md) |
 | Know what each script does, or serve an update | [scripts](scripts.md) |
 | Change the code | [../foundation/README.md](../foundation/README.md) |
 
 ## Pages
+
+**Platform guide:** [overview](guide/overview.md) · [building](guide/building.md) · [signing](guide/signing.md) · [releasing](guide/releasing.md) ·
+[deploying](guide/deploying.md) · [boot methods and providers](guide/boot-methods.md) · [foundation](guide/foundation.md)
 
 **Architecture:** [boot and slots](features/boot-and-slots.md) · [storage](features/storage-and-persistence.md) ·
 [SELinux](features/selinux.md) · [encryption](features/encryption.md) · [updates](features/updates.md) · [hosting updates](ota-hosting.md) ·
@@ -40,7 +44,7 @@ designed to.
 
 **Desktop:** [branding](features/branding.md) · [branding sources](branding.md)
 
-**Build:** [device model](device-model.md) · [Charon](charon.md) · [building and testing](features/building-and-testing.md) · [scripts](scripts.md)
+**Build and reference:** [device model](device-model.md) · [device.toml reference](device-reference.md) · [Charon](charon.md) · [building and testing](features/building-and-testing.md) · [scripts](scripts.md)
 
 ## Known gaps
 

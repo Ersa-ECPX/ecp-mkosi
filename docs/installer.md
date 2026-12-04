@@ -14,7 +14,7 @@ Usage lives on the feature pages: [deploy](features/deploy.md), [graphical insta
 ## The medium
 
 The medium is an mkosi profile of the same OS (`scripts/build x86-64 --profile installer`), not a separate distribution.
-Its layout (`[[storage.gpt.installer]]` in `devices/pc-x86-64/device.toml`): ESP 512 MiB, one dm-verity EROFS root `ecp-live` (+ `ecp-live-verity`, 96 MiB)
+Its layout (`[storage.gpt.installer]` in `devices/pc-x86-64/device.toml`): ESP 512 MiB, one dm-verity EROFS root `ecp-live` (+ `ecp-live-verity`, 96 MiB)
 that also holds the payload to install, and a 512 MiB btrfs volume `ECP-LIVE` for the live `/var`, `/home` and the
 installer sysext. The label differs from `ECP-DATA` so an installed disk is never taken for the medium.
 
@@ -38,8 +38,7 @@ A read-only variant (RAM disks) was tried and removed: it dropped to emergency m
 5. `fsync`, then register the disk with the firmware (`efibootmgr`, best effort) so it comes first even with the medium still plugged in.
 
 Layout: ESP 1 GiB, recovery (reserved, empty), root slots A and B 8 GiB each with 96 MiB hash partitions, `ECP-DATA` btrfs
-with `var` and `home` taking the rest. Known mismatch: `layout.py` sets recovery to 2 GiB and
-the `recovery` partition in `[[storage.gpt.system]]` in `devices/pc-x86-64/device.toml` says 1G, so the test that compares them fails. No firmware boot entry is written;
+with `var` and `home` taking the rest. The sizes are read from `/usr/share/foundation/disk.json`, written from `[storage.gpt]` in `devices/pc-x86-64/device.toml`, so installer and image agree. No firmware boot entry is written;
 firmware must use the fallback path `EFI/BOOT/BOOTX64.EFI`.
 
 ## Safety rules

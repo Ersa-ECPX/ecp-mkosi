@@ -50,43 +50,37 @@ configuration, such as a third-party repository). Files generated from `device.t
 
 ## The disk model
 
-A `gpt-repart` device describes each disk layout as a list of partitions in `device.toml`; Charon writes the `systemd-repart`
-definitions from it and `charon plan` checks the sizes. You model the filesystem you want; there are no repart files to edit.
+A `gpt-repart` device states its disk as five sizes. Charon makes every layout from them, so there are no repart files to write or keep
+in step:
 
 ```toml
-[[storage.gpt.system]]            # one array per layout; `system` is the normal image, other names are mkosi profiles
-name   = "esp"
-type   = "esp"                    # a systemd-repart Type=
-label  = "ECP-ESP"
-format = "vfat"                   # vfat, erofs, btrfs, ext4, xfs, empty (left unformatted), swap
-size   = "1G"                     # fixed; or min = / max =, or minimize = true (as large as the contents)
-copy   = ["/boot:/", "/efi:/"]
-why    = "Holds two root-slot kernel images and the loader."
+[storage.gpt]
+esp      = "1G"      # boot loader and kernel images
+recovery = "1G"      # reserved for a recovery system, left unformatted (leave it out for none)
+root     = "8G"      # one root slot: EROFS under dm-verity
+verity   = "96M"     # the dm-verity hash tree of one slot
+data     = "10G"     # /var and /home (btrfs): the minimum; the last partition takes the rest of the disk
 
-[[storage.gpt.system]]
-name = "root-a"
-type = "root"
-label = "ecp-root-a"
-format = "erofs"
-size = "8G"
-copy = ["/"]
-exclude = ["/var/", "/home/"]
-read_only = true
-verity = "data"                   # pairs with the partition that says verity = "hash" (same verity_match, default "root")
-split = true                      # written out as its own file: the update payload
+[storage.gpt.installer]
+esp  = "512M"        # the installer medium (and the throwaway disk the update payload is made on)
+data = "512M"        # the live session's writable volume
 ```
 
-Keys: `name`, `type`, `label`, `format`, `size` | `min`/`max` | `minimize`, `copy`, `exclude`, `subvolumes`, `read_only`, `verity`,
-`verity_match`, `split`, `why` (charon/gpt.py is the reference). Unknown keys, a `size` combined with `min`/`max`, duplicate labels and
-an unpaired verity partition are refused with the field's name.
+From these `charon/disk.py` makes three layouts: the installed disk (ESP, recovery, root and hash per slot, data; `layout.mode = "ab"`
+gives two slots, `single` one), the installer medium, and the update payload. Labels (`ECP-ESP`, `ecp-root-a`, ...) are fixed by the
+platform because `foundation` finds slots by them. Sizes are bytes or a number with K, M, G or T.
 
-`charon plan <device>` then checks what the model implies: the number of root partitions matches `layout.mode` (two for `ab`), the
-largest root image (`layout.image_max_bytes`) fits a slot, each hash partition is large enough for the root it covers, and prints the
-smallest disk (the sum of the fixed sizes and minimums; the last partition grows to fill the disk). Android-class devices use the
-other layout kinds (`android-super`, `android-partitions`), which describe the partitions the device already has.
+Two consumers read the same numbers:
 
-Not yet modelled: filesystem options beyond the format, and layouts other than GPT. The runtime side (what is mounted where, how
-`/etc` and `/var` persist) is in [storage and persistence](features/storage-and-persistence.md).
+- `charon plan <device>` checks them: the largest root image (`layout.image_max_bytes`) fits a slot, the hash partition covers a full
+  slot, and the smallest disk is printed.
+- The image carries them as `/usr/share/foundation/disk.json`, written at build time. `foundation` reads its sizes (including the
+  recovery size) from there when it plans or checks a deploy, so the build and the installer cannot disagree; a missing file is an
+  error that names the path. The Redmi 5's image carries the same file, filled from its existing partitions (one slot, no ESP).
+
+Android-class devices use the other layout kinds (`android-super`, `android-partitions`), which describe partitions the device already
+has. The runtime side (what is mounted where, how `/etc` and `/var` persist) is in
+[storage and persistence](features/storage-and-persistence.md).
 
 ## Where a build puts its files
 
