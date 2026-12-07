@@ -71,6 +71,49 @@ for pkg in "${packages[@]}"; do
   [[ -f "$spec" ]] || { echo "missing $spec" >&2; exit 2; }
   # the other files next to the spec are sources too
   find "packages/$pkg" -maxdepth 1 -type f ! -name '*.spec' -exec cp {} "$work/SOURCES/" \;
+  # Kernel config fragments have one source of truth: the selected device manifest
+  # and software/kernel layers. Stage them in the order used by merge_config.sh:
+  # platform, device, then common ECP policy (highest precedence). The spec only
+  # names the three Source files; it does not own another copy of the configuration.
+  if [[ -n "$device" ]]; then
+    kernel_pkg="$(python3 -I - "$device" <<'PY'
+import sys, tomllib
+with open(f"devices/{sys.argv[1]}/device.toml", "rb") as f:
+    data = tomllib.load(f)
+print(data.get("kernel", {}).get("package", ""))
+PY
+)"
+    if [[ "$pkg" == "$kernel_pkg" ]]; then
+      python3 -I - "$device" "$work/SOURCES" <<'PY'
+from pathlib import Path
+import sys, tomllib
+
+device = Path("devices") / sys.argv[1]
+sources = Path(sys.argv[2])
+with (device / "device.toml").open("rb") as f:
+    manifest = tomllib.load(f)
+platforms = manifest.get("software", {}).get("platforms", [])
+platform_fragments = [Path("software/kernel/platform") / name / "platform.config" for name in platforms]
+platform_fragments = [p for p in platform_fragments if p.is_file()]
+if not platform_fragments:
+    raise SystemExit(f"{device}: no kernel platform config found for {platforms}")
+with (sources / "platform.config").open("w") as out:
+    for fragment in platform_fragments:
+        text = fragment.read_text()
+        out.write(f"# From {fragment}\n")
+        out.write(text)
+        if not text.endswith("\n"):
+            out.write("\n")
+device_fragment = device / "device.config"
+(sources / "device.config").write_text(device_fragment.read_text() if device_fragment.is_file() else "")
+common = Path("software/kernel/common/ecp.config")
+if not common.is_file():
+    raise SystemExit(f"missing common kernel config: {common}")
+(sources / "ecp.config").write_text(common.read_text())
+print(f"{device}: staged kernel config in platform -> device -> ECP order", file=sys.stderr)
+PY
+    fi
+  fi
   src0="$(rpmspec -P "$spec" 2>/dev/null | awk '/^Source0:/ && !d {print $2; d=1}')"   # reads to the end: an early exit would SIGPIPE rpmspec (pipefail)
   [[ "$src0" == https://* ]] || { echo "$spec: Source0 must be an https URL (got '${src0}')" >&2; exit 1; }
   url="${src0%%#/*}"                       # a Source0 may be written URL#/filename
