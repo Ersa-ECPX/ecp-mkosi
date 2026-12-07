@@ -27,7 +27,11 @@ def layers(dev):
     platforms = dev.get("software.platforms", list, default=[])
     if not all(isinstance(x, str) for x in platforms):
         raise CharonError("software.platforms must be a list of names")
+    boot_layers = dev.get("boot.layers", list, default=[])
+    if not all(isinstance(name, str) and name and "/" not in name for name in boot_layers):
+        raise CharonError("boot.layers must be a list of boot method names")
     paths = ["software/common", f"software/{dev.get('arch', str)}", f"software/boot/{dev.get('boot.method', str)}"]
+    paths += [f"software/boot/{name}" for name in boot_layers]
     tpm = dev.get("security.tpm", str, default="none")
     if tpm != "none":
         paths.append(f"software/tpm/{tpm}")

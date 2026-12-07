@@ -114,6 +114,9 @@ def validate(path, m):
     method = m["boot"]["method"]
     if not (ROOT / "software" / "boot" / method / "packages.toml").is_file():
         fail(f"boot.method {method!r}: software/boot/{method}/packages.toml does not exist")
+    for name in m["boot"].get("layers", []):
+        if not isinstance(name, str) or not (ROOT / "software" / "boot" / name / "packages.toml").is_file():
+            fail(f"boot.layers {name!r}: software/boot/{name}/packages.toml does not exist")
     tpm = m.get("security", {}).get("tpm", "none")
     if tpm != "none" and not (ROOT / "software" / "tpm" / tpm / "packages.toml").is_file():
         fail(f"security.tpm {tpm!r}: software/tpm/{tpm}/packages.toml does not exist")
@@ -274,7 +277,8 @@ def plan_gpt(path, m):
         problems.append("layout.image_max_bytes is larger than the root slot")
     if need > tree:
         problems.append(f"the hash partition ({tree}) is smaller than a full slot needs ({need})")
-    listing = [("ECP-ESP", disk["esp"][1])] + ([("ECP-RECOVERY", disk["recovery"][1])] if "recovery" in disk else [])
+    listing = ([("ECP-BOOT-FIRMWARE", disk["bootloader"][1])] if "bootloader" in disk else [])
+    listing += [("ECP-ESP", disk["esp"][1])] + ([("ECP-RECOVERY", disk["recovery"][1])] if "recovery" in disk else [])
     for slot in "ab"[:count]:
         listing += [(f"ecp-root-{slot}", root), (f"ecp-verity-{slot}", tree)]
     listing.append(("ECP-DATA (minimum, grows)", disk["data"][1]))

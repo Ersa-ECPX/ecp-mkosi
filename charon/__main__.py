@@ -35,12 +35,21 @@ def cmd_packages(a):
         print(f"wrote {dst.relative_to(ROOT)}")
 
 
+def cmd_kernel_config(a):
+    from .kernelconfig import check
+    dev = Device(a.device)
+    config = a.config or (ROOT / "packages" / "recipes" / "kernel" / dev.get("kernel.package", str) / "ecp.config")
+    check(dev, config)
+
+
 def cmd_wiki(a):
-    from .wiki import render_devices
+    from .wiki import render_devices, write_ports
     for rel, text in render_devices(ROOT).items():
         dst = ROOT / "out" / "wiki" / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(text)
+        print(f"wrote {dst.relative_to(ROOT)}")
+    for dst in write_ports(ROOT):
         print(f"wrote {dst.relative_to(ROOT)}")
 
 
@@ -136,8 +145,12 @@ COMMANDS = {
     "packages": ("write a device's layered package fragments under out/DEVICE/config/",
                  "Renders the package lists in the order common, architecture, platform, variant, device. A package listed twice fails.",
                  ["charon packages xiaomi-rosy"]),
-    "wiki": ("write the device pages under out/wiki/devices/",
-             "Generates one wiki page per device from device.toml and its validation gates.",
+    "kernel-config": ("check a kernel config against device requirements",
+                      "Checks the shared, platform and device kernel config fragments against a supplied .config.",
+                      ["charon kernel-config mecha-comet-rev3 --config out/kernel/.config"]),
+    "wiki": ("write device pages and port pages",
+             "Generates device pages under out/wiki/devices/ and status pages under docs/ports/ from device.toml, "
+             "package lists and optional devices/DEVICE/NOTES.md. The HTML wiki includes the port pages.",
              ["charon wiki"]),
     "build": ("build an image for a device",
               "Builds the image: renders the fragments, builds the compiled RPMs of the device's lists when they are missing, then runs mkosi.\n"
@@ -224,6 +237,10 @@ def build_parser():
     pk = add("packages")
     pk.add_argument("device", metavar="DEVICE", help="a device codename")
     pk.set_defaults(fn=cmd_packages)
+    kc = add("kernel-config")
+    kc.add_argument("device", metavar="DEVICE")
+    kc.add_argument("--config", type=Path, help="kernel .config file; default is the recipe's ecp.config")
+    kc.set_defaults(fn=cmd_kernel_config)
     add("wiki").set_defaults(fn=cmd_wiki)
     b = add("build")
     b.add_argument("device", metavar="DEVICE|ARCH", help="a device codename, or an architecture (its default device)")

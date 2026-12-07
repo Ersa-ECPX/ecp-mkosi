@@ -104,6 +104,31 @@ def profile_installer(args):
                for i, arg in enumerate(args))
 
 
+def with_profile(args, profile):
+    """`args` with the --profile replaced (or added)."""
+    out, skip = [], False
+    for i, arg in enumerate(args):
+        if skip:
+            skip = False
+        elif arg in ("--profile", "-p") and i + 1 < len(args):
+            skip = True
+        elif not arg.startswith("--profile="):
+            out.append(arg)
+    return out + ["--profile", profile]
+
+
+def root_built(dev, args):
+    """Whether the root profile's files for this version exist: the installer carries them as its payload."""
+    from .providers import load
+    load()
+    try:
+        names = dev.provider("delivery").payload(dev, image_version(args, dev.root))
+    except CharonError:
+        return True            # a device with no update archive has no payload to wait for
+    base = dev.root / names.root_dir
+    return (base / names.roothash).is_file() and any(base.glob(f"{names.root}*"))
+
+
 def prepare(dev):
     root = dev.root
     for name in ("fetch-sources", "build-branding", "build-splash-package", "build-foundation-package"):
@@ -115,9 +140,10 @@ def prepare(dev):
         items += [{"name": n} for g in data.get("group", []) if g.get("source") == "ecp" and not g.get("planned") for n in g["packages"]]
         for item in items:
             name = item["name"]
-            spec = root / "packages" / name / f"{name}.spec"
-            if not spec.is_file():
-                raise CharonError(f"prepare-build: {spec} does not exist (listed as an ecp package)")
+            matches = list((root / "packages" / "recipes").glob(f"*/{name}/{name}.spec"))
+            if len(matches) != 1:
+                raise CharonError(f"prepare-build: expected one recipe for {name}, found {len(matches)}")
+            spec = matches[0]
             parsed = subprocess.run(["rpmspec", "-P", str(spec)], capture_output=True, text=True, check=True).stdout
             arch = next((line.split()[1] for line in parsed.splitlines() if line.startswith("ExclusiveArch:")), dev.get("build.rpm_arch", str))
             rpm = subprocess.run(["rpmspec", "-q", "--qf", "%{name}-%{version}-%{release}.%{arch}.rpm\n",
@@ -130,6 +156,8 @@ def prepare(dev):
 
 def build(target, args, dry_run=False):
     dev = resolve(target)
+    if profile_installer(args) and not dev.get("delivery.installer", bool, default=True):
+        raise CharonError(f"{dev.codename} has no installer medium; build its disk image instead")
     files = generated(dev)
     base = dev.config_dir
     cmd = command(dev, args, base, files)
@@ -147,6 +175,12 @@ def build(target, args, dry_run=False):
     from .plan import main as plan
     if plan([dev.codename]):
         raise CharonError(f"plan for {dev.codename} failed: not a build target yet")
+    if profile_installer(args) and not root_built(dev, args):
+        # The installer's payload is the root profile's update archive, and its system extension takes SELinux labels from the packages
+        # the root build downloaded: build the root first.
+        print(f"the installer carries the root image as its payload and none is built for this version: building the root profile first",
+              file=sys.stderr)
+        build(target, with_profile(args, "root"))
     write_generated(dev, files)
     (dev.root / "mkosi.packages.d" / dev.codename).mkdir(parents=True, exist_ok=True)
     prepare(dev)

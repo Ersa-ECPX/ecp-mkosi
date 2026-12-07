@@ -21,6 +21,8 @@ class Build(unittest.TestCase):
         for name in all_devices():
             with self.subTest(device=name):
                 dev = Device(name)
+                if dev.get("status") == "template":
+                    continue
                 files = generated(dev)
                 base = ROOT / "out" / name / "config"
                 cmd = command(dev, ["--profile", "root"], base, files, env={"ECP_NO_SUDO": "1"}, euid=1000)
@@ -38,6 +40,15 @@ class Build(unittest.TestCase):
                 self.assertIn(f"arch = {dev.get('build.rpm_arch')}", files["mkosi.sandbox/etc/zypp/zypp.conf"])
                 self.assertIn("RepartDirectories=%C/../mkosi.repart.root", files["mkosi.conf.d/30-repart-root.conf"])
                 self.assertTrue(any(key.startswith("mkosi.repart.root/") for key in files))
+
+    def test_profile_replacement_and_root_detection(self):
+        from charon.build import root_built, with_profile
+        self.assertEqual(with_profile(["--profile", "installer", "--image-version", "1"], "root"), ["--image-version", "1", "--profile", "root"])
+        self.assertEqual(with_profile(["--profile=installer"], "root"), ["--profile", "root"])
+        self.assertEqual(with_profile([], "root"), ["--profile", "root"])
+        dev = Device("pc-x86-64")
+        self.assertFalse(root_built(dev, ["--image-version", "0.0.0-none"]))
+        self.assertTrue(root_built(Device("xiaomi-rosy"), []))     # no update archive: nothing to wait for
 
 
 if __name__ == "__main__":

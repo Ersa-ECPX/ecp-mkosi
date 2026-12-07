@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 command -v rpmbuild >/dev/null || { echo 'rpmbuild is required to build foundation' >&2; exit 1; }
 
-spec=packages/foundation/foundation.spec
+spec=packages/recipes/core/foundation/foundation.spec
 version="$(awk '$1 == "Version:" {print $2; exit}' "$spec")"
 package_dir="$PWD/mkosi.packages"
 build_dir="$(mktemp -d "${TMPDIR:-/tmp}/ecp-foundation.XXXXXX")"

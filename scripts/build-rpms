@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build compiled RPMs in an openSUSE Tumbleweed container (never on the host) from packages/<name>/<name>.spec. Nothing is configured here.
+# Build compiled RPMs in an openSUSE Tumbleweed container (never on the host) from packages/recipes/<category>/<name>/<name>.spec.
 #
 #   scripts/build-rpms [--device DEVICE] PACKAGE...
 #
@@ -17,7 +17,13 @@ command -v podman >/dev/null || { echo 'podman is required' >&2; exit 1; }
 command -v rpmspec >/dev/null || { echo 'rpmspec is required (it reads the specs)' >&2; exit 1; }
 device=
 if [[ "${1:-}" == --device ]]; then device="${2:?usage: scripts/build-rpms --device DEVICE PACKAGE...}"; shift 2; fi
-[[ $# -gt 0 ]] || { echo 'usage: scripts/build-rpms [--device DEVICE] PACKAGE...   (a spec in packages/<name>/<name>.spec)' >&2; exit 2; }
+[[ $# -gt 0 ]] || { echo 'usage: scripts/build-rpms [--device DEVICE] PACKAGE...' >&2; exit 2; }
+recipe_spec() {
+  local pkg="$1" matches=()
+  mapfile -t matches < <(find packages/recipes -mindepth 3 -maxdepth 3 -path "*/$pkg/$pkg.spec" -print)
+  [[ ${#matches[@]} == 1 ]] || { echo "expected one RPM recipe for $pkg, found ${#matches[@]}" >&2; return 2; }
+  printf '%s\n' "${matches[0]}"
+}
 packages=("$@")
 platform=
 if [[ -n "$device" ]]; then
@@ -28,14 +34,17 @@ fi
 
 # Build order: a package that another requested package needs (qrtr-devel for rmtfs) goes first.
 mapfile -t packages < <(python3 -I - "${packages[@]}" <<'PY'
-import subprocess, sys
+import pathlib, subprocess, sys
 names = sys.argv[1:]
 def rpmspec(args, spec):
     r = subprocess.run(["rpmspec", *args, spec], capture_output=True, text=True)
     return {w.split()[0] for w in r.stdout.splitlines() if w.strip()}
 provides, needs = {}, {}
 for n in names:
-    spec = f"packages/{n}/{n}.spec"
+    matches = list(pathlib.Path("packages/recipes").glob(f"*/{n}/{n}.spec"))
+    if len(matches) != 1:
+        sys.exit(f"expected one RPM recipe for {n}, found {len(matches)}")
+    spec = str(matches[0])
     provides[n] = rpmspec(["-q", "--qf", "[%{PROVIDENAME}\\n]"], spec) | {n}
     needs[n] = rpmspec(["-q", "--buildrequires"], spec)
 order, left = [], list(dict.fromkeys(names))
@@ -67,10 +76,10 @@ trap 'collect; rm -rf "$work"' EXIT
 
 
 for pkg in "${packages[@]}"; do
-  spec="packages/$pkg/$pkg.spec"
+  spec="$(recipe_spec "$pkg")"
   [[ -f "$spec" ]] || { echo "missing $spec" >&2; exit 2; }
   # the other files next to the spec are sources too
-  find "packages/$pkg" -maxdepth 1 -type f ! -name '*.spec' -exec cp {} "$work/SOURCES/" \;
+  find "$(dirname "$spec")" -maxdepth 1 -type f ! -name '*.spec' -exec cp {} "$work/SOURCES/" \;
   # Kernel config fragments have one source of truth: the selected device manifest
   # and software/kernel layers. Stage them in the order used by merge_config.sh:
   # platform, device, then common ECP policy (highest precedence). The spec only
@@ -114,37 +123,47 @@ print(f"{device}: staged kernel config in platform -> device -> ECP order", file
 PY
     fi
   fi
-  src0="$(rpmspec -P "$spec" 2>/dev/null | awk '/^Source0:/ && !d {print $2; d=1}')"   # reads to the end: an early exit would SIGPIPE rpmspec (pipefail)
-  [[ "$src0" == https://* ]] || { echo "$spec: Source0 must be an https URL (got '${src0}')" >&2; exit 1; }
-  url="${src0%%#/*}"                       # a Source0 may be written URL#/filename
-  file="${url##*/}"; [[ "$src0" == *'#/'* ]] && file="${src0##*#/}"
-  [[ "$file" == *.tar.gz ]] || { echo "$spec: Source0 must be a .tar.gz (got '$file')" >&2; exit 1; }
-  sha512="$(awk '$1 == "%global" && $2 == "sha512" {print $3; exit}' "$spec")"
-  commit="$(awk '$1 == "%global" && $2 == "commit" {print $3; exit}' "$spec")"
-
-  if [[ -n "$sha512" ]]; then
-    [[ "$sha512" =~ ^[0-9a-f]{128}$ ]] || { echo "$spec: '%global sha512' is not a SHA-512" >&2; exit 1; }
-    curl -fsSL --max-time 600 -o "$work/SOURCES/$file" "$url" || { echo "$pkg: download of $url failed" >&2; exit 1; }
-    got="$(sha512sum "$work/SOURCES/$file" | cut -d' ' -f1)"
-    [[ "$got" == "$sha512" ]] || { echo "$pkg: SHA-512 of $url is $got, the spec says $sha512; refusing it" >&2; exit 1; }
-    echo "Downloaded $pkg ($url), checksum verified" >&2
-  elif [[ -n "$commit" ]]; then
-    [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "$spec: '%global commit' is not a full commit hash" >&2; exit 1; }
-    [[ "$url" == */archive/* ]] || { echo "$spec: with %global commit, Source0 must be <repository>/archive/<commit>/<name>.tar.gz" >&2; exit 1; }
-    repo="${url%%/archive/*}"; repo="${repo%/-}"
-    dir=".sources/$(printf '%s' "${repo#https://*/}" | tr 'A-Z/' 'a-z-')"
-    if [[ ! -d "$dir/.git" ]]; then
-      mkdir -p "$dir"; git -C "$dir" init -q; git -C "$dir" remote add origin "$repo"
+  while read -r source_tag source; do
+    [[ -n "$source_tag" ]] || continue
+    index="${source_tag#Source}"; index="${index%:}"; [[ -n "$index" ]] || index=0
+    if [[ "$source" != https://* ]]; then
+      [[ -f "$work/SOURCES/$source" ]] || { echo "$spec: missing local $source_tag $source" >&2; exit 1; }
+      continue
     fi
-    git -C "$dir" cat-file -e "$commit^{commit}" 2>/dev/null || {
-      echo "fetching $commit from $repo into $dir" >&2
-      git -C "$dir" fetch -q --depth 1 origin "$commit" || { echo "$pkg: cannot fetch $commit from $repo" >&2; exit 1; }
-    }
-    git -C "$dir" archive --format=tar.gz --prefix="${file%.tar.gz}/" -o "$work/SOURCES/$file" "$commit"
-    echo "Exported $pkg at $commit from $repo" >&2
-  else
-    echo "$spec has neither '%global sha512' nor '%global commit': the build cannot know what to build" >&2; exit 1
-  fi
+    url="${source%%#/*}"
+    file="${url##*/}"; [[ "$source" == *'#/'* ]] && file="${source##*#/}"
+    [[ "$file" == *.tar.gz || "$file" == *.bin ]] || { echo "$spec: unsupported $source_tag $file" >&2; exit 1; }
+    macro="source${index}_sha512"; [[ "$index" == 0 ]] && macro=sha512
+    sha512="$(awk -v macro="$macro" '$1 == "%global" && $2 == macro {print $3; exit}' "$spec")"
+    if [[ -n "$sha512" ]]; then
+      [[ "$sha512" =~ ^[0-9a-f]{128}$ ]] || { echo "$spec: $macro is not a SHA-512" >&2; exit 1; }
+      cache=".sources/downloads/$file"
+      if [[ -f "$cache" ]]; then
+        cp "$cache" "$work/SOURCES/$file"
+        echo "Using cached $pkg $source_tag ($cache)" >&2
+      else
+        curl -fsSL --max-time 600 -o "$work/SOURCES/$file" "$url" || { echo "$pkg: download of $url failed" >&2; exit 1; }
+      fi
+      got="$(sha512sum "$work/SOURCES/$file" | cut -d' ' -f1)"
+      [[ "$got" == "$sha512" ]] || { echo "$pkg: SHA-512 of $url is $got, the spec says $sha512; refusing it" >&2; exit 1; }
+      echo "Verified $pkg $source_tag SHA-512" >&2
+    elif [[ "$url" =~ /archive/([0-9a-f]{40})/ ]]; then
+      commit="${BASH_REMATCH[1]}"
+      repo="${url%%/archive/*}"; repo="${repo%/-}"
+      dir=".sources/$(printf '%s' "${repo#https://*/}" | tr 'A-Z/' 'a-z-')"
+      if [[ ! -d "$dir/.git" ]]; then
+        mkdir -p "$dir"; git -C "$dir" init -q; git -C "$dir" remote add origin "$repo"
+      fi
+      git -C "$dir" cat-file -e "$commit^{commit}" 2>/dev/null || {
+        echo "fetching $commit from $repo into $dir" >&2
+        git -C "$dir" fetch -q --depth 1 origin "$commit" || { echo "$pkg: cannot fetch $commit from $repo" >&2; exit 1; }
+      }
+      git -C "$dir" archive --format=tar.gz --prefix="${file%.tar.gz}/" -o "$work/SOURCES/$file" "$commit"
+      echo "Exported $pkg $source_tag at $commit from $repo" >&2
+    else
+      echo "$spec: $source_tag needs a full Git commit archive or $macro" >&2; exit 1
+    fi
+  done < <(rpmspec -P "$spec" | awk '/^Source[0-9]*:/ {print $1, $2}')
 done
 
 # Every container run names its platform; without it podman uses whichever variant of the image was pulled last.
@@ -156,13 +175,18 @@ build_group() {
   [[ $# -gt 0 ]] || return 0
   plat="${plat:-$host_platform}"
   echo "building in a $plat container: $*" >&2
+  local log_dir="${ECP_BUILD_LOG_DIR:-out/build-logs}" log_file
+  mkdir -p "$log_dir"
+  log_file="$log_dir/$(date -u +%Y%m%dT%H%M%SZ)-${device:-host}-$(printf '%s' "$*" | tr ' /' '--').log"
+  echo "build log: $log_file" >&2
   podman run --rm --platform "$plat" ${ECP_NOCHECK:+-e ECP_NOCHECK} --security-opt label=disable \
     --volume "$work:/build:rw" --volume "$PWD/packages:/specs:ro" \
     "$image" bash -euc '
       zypper --non-interactive --gpg-auto-import-keys refresh
       zypper --non-interactive install --no-recommends rpm-build rpm-config-SUSE tar gzip git
       for pkg in "$@"; do
-        spec="/specs/$pkg/$pkg.spec"
+        spec="$(find /specs/recipes -mindepth 3 -maxdepth 3 -path "*/$pkg/$pkg.spec" -print -quit)"
+        [[ -n "$spec" ]] || { echo "missing recipe for $pkg" >&2; exit 2; }
         # Install the spec build dependencies (capability names; version constraints are dropped).
         rpmspec -q --buildrequires "$spec" | awk "{print \$1}" | sort -u \
           | xargs -r zypper --non-interactive install --no-recommends
@@ -177,13 +201,13 @@ build_group() {
           rpm -Uvh --nodeps --nosignature --replacepkgs $base "$d" >/dev/null
         done
       done
-    ' _ "$@"
+    ' _ "$@" 2>&1 | tee "$log_file"
 }
 
 # With --device: `%global cross 1` packages build on the host's platform, the rest on the device's.
 cross_pkgs=(); native_pkgs=()
 for pkg in "${packages[@]}"; do
-  if [[ -n "$device" && "$(awk '$1 == "%global" && $2 == "cross" {print $3; exit}' "packages/$pkg/$pkg.spec")" != 1 ]]; then
+  if [[ -n "$device" && "$(awk '$1 == "%global" && $2 == "cross" {print $3; exit}' "$(recipe_spec "$pkg")")" != 1 ]]; then
     native_pkgs+=("$pkg")
   else
     cross_pkgs+=("$pkg")
