@@ -17,7 +17,8 @@ package = ""
 
 [boot]
 method = "android-boot-img"     # android-boot-img | lk2nd | uefi | u-boot
-initrd = "systemd"              # systemd | first-stage
+initrd = "systemd"              # systemd | first-stage (for constrained boot windows such as lk2nd)
+dm_init = false                 # use CONFIG_DM_INIT to create the dm-verity root before systemd starts
 header_version = 0
 slotted_boot = true             # boot_a / boot_b exist
 dtb_budget_bytes = 0            # memory reserved for the device tree by the boot loader

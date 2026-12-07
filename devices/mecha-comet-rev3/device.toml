@@ -1,0 +1,87 @@
+# Mecha Comet Rev3, i.MX8M Mini. Source identities are verified; disk geometry and boot/OTA are not.
+# Planned bring-up target. Boot firmware, storage geometry and recovery still need validation on hardware.
+schema = 1
+name = "Mecha Comet Rev3 (i.MX8M Mini)"
+codename = "mecha-comet-rev3"
+status = "planned"
+arch = "arm64"
+
+[software]
+variant = "headless"
+platforms = ["nxp", "nxp-imx8mm"]
+
+[kernel]
+source = "vendor"
+package = "kernel-nxp-imx8mm-mecha-comet-rev3"
+
+[boot]
+method = "u-boot"                  # EFI handoff is rendered; boot counting and variable persistence await hardware tests
+firmware_package = "u-boot-nxp-imx8mm-mecha-comet-rev3"
+firmware_image = "usr/share/u-boot/comet-m/phone-boot.img"
+fastboot_max_download_bytes = 1073741824 # fastboot getvar max-download-size: 0x40000000
+layers = ["uefi"]                 # share boot assessment and UKI tools with EFI PCs
+initrd = "systemd"
+dm_init = true                 # use CONFIG_DM_INIT to create the verity root before systemd starts
+dtb = "freescale/imx8mm-mecha-comet-m-gen1-rev3.dtb"
+cmdline = ["ro", "root=/dev/dm-0", "rootfstype=erofs", "quiet", "plymouth.ignore-serial-consoles",
+           "console=ttymxc1,115200", "console=tty0",
+           "video=efifb:off",
+           "rootwait",
+           "security=selinux", "selinux=1",
+           "ecp.data-repart=/usr/lib/ecp/repart.d/mecha-comet-rev3",
+           "ecp.debug=usb"]
+splash = true
+uboot_splash_asset = "boot-splash.svg"
+uboot_splash_path = "splash/logo.bmp"
+secure_boot = false               # EFI support exists in the fork; chain-of-trust enrollment is untested
+tries = 3
+
+[layout]
+kind = "gpt-repart"               # proposed A/B layout; not checked against the Rev3 eMMC/stock partition table
+verity = true
+mode = "ab"
+image_max_bytes = 3758096384      # provisional 3.5 GiB cap within each 4 GiB slot; measure the actual root before release
+
+[storage.gpt]
+# pmaports writes flash.bin at 33 KiB in the eMMC user area; keep the first partition reserved.
+# Measured from U-Boot fastboot getvar all (0x749400000 bytes; 512-byte sectors).
+disk_bytes = 31293702144
+sector_size = 512               # U-Boot MMC exposes 512-byte sectors; keep the ESP FAT BPB compatible.
+bootloader = "8M"
+esp = "512M"
+recovery = "1G"
+root = "4G"
+verity = "96M"
+data = "500M"                  # minimum in the image; the initrd grows this last partition to fill the eMMC
+
+[build]
+container_platform = "linux/arm64"
+rpm_arch = "aarch64"
+
+[security]
+tpm = "none"
+
+[delivery]
+method = "disk-image"             # intended delivery; stock board flashing uses uuu
+writer = "uuu"
+installer = false
+
+[test]
+suites = []
+
+[validated]
+boot = false
+display = false
+input = false
+network = false
+storage = false
+suspend = false
+recovery = false
+interrupted_update = false
+
+[sources]
+kernel = { url = "https://github.com/chiragp-mecha/linux-imx", ref = "scarthgap-6.6.36", commit = "98f2850cc26568705baaa8f27059360e4a3ce2dd" }
+u_boot = { url = "https://github.com/ersascape/u-boot", ref = "fix/mecha-comet-splash", commit = "19e2b79ff682fc3a546383a04b84e77a404347c9" }
+atf = { url = "https://github.com/ersascape/imx-atf", ref = "lf_v2.6", commit = "616a4588f333522d50a55bedd2b9a90a51474a75" }
+imx_mkimage = { url = "https://github.com/ersascape/imx-mkimage", ref = "imx-mkimage-mecha", commit = "4ea367f2f8df1543891d62d29ae9bfaa423f442d" }
+pmaports_reference = { url = "https://github.com/ersascape/pmaports", ref = "master", commit = "2c05d7f40c7145a215d5f453105c5500e86a969f" }
