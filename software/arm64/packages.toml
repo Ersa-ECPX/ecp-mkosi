@@ -2,3 +2,9 @@
 # was checked against Tumbleweed's aarch64 package list (2026-11-29) and exists there, apart from the x86-only ones now in
 # software/x86-64. (python3, python3-pip, python3-solv and python3-gobject are capabilities, resolved to python313* on both.)
 schema = 1
+
+[[group]]
+name = "arm-early-initrd"
+source = "tumbleweed"
+why = "Static BusyBox for the compact first-stage initramfs used on ARM devices; the kernel creates the dm-verity mapping with CONFIG_DM_INIT before the script mounts /dev/dm-0."
+packages = ["busybox-static"]
