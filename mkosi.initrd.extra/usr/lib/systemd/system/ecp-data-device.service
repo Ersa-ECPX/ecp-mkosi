@@ -9,7 +9,7 @@ After=sys-firmware-efi-efivars.mount systemd-udevd.service
 # signed policy of the kernel image names, which is why this waits for cryptsetup-pre.target (the barrier is ordered before it).
 After=tpm2.target cryptsetup-pre.target
 Wants=cryptsetup-pre.target
-Before=sysroot-var.mount sysroot-home.mount
+Before=sysroot.mount initrd-root-fs.target sysroot-var.mount sysroot-home.mount
 Conflicts=umount.target
 
 [Service]

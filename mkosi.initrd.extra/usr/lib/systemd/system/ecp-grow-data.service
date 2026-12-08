@@ -1,0 +1,13 @@
+[Unit]
+Description=Grow the ECP data filesystem after partition expansion
+Documentation=file:///usr/share/doc/foundation/README.md
+DefaultDependencies=no
+Requires=sysroot-var.mount
+After=sysroot-var.mount
+Before=initrd-fs.target
+Conflicts=umount.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ecp/grow-data-filesystem
+RemainAfterExit=yes

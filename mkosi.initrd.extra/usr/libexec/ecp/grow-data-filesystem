@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+definitions=""
+for word in $(cat /proc/cmdline); do
+    case $word in ecp.data-repart=*) definitions=${word#ecp.data-repart=} ;; esac
+done
+
+# This initrd hook is shared. Only devices that request partition growth in their manifest reach this path.
+[ -n "$definitions" ] || exit 0
+echo "ecp-grow-data: growing the btrfs data filesystem"
+/usr/lib/systemd/systemd-growfs /sysroot/var
