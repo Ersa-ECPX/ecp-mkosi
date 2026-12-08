@@ -17,6 +17,7 @@ def render(dev):
         raise CharonError(f"security.tpm must be one of {', '.join(TPM)}")
     if not isinstance(dev.get("boot.splash"), bool):
         raise CharonError("boot.splash must be true or false")
+    sector_size = dev.get("storage.gpt.sector_size", int, default=None)
     rpm_arch = dev.get("build.rpm_arch", str)
     boot = dev.provider("boot").settings(dev)
 
@@ -28,6 +29,8 @@ def render(dev):
         out += ["InitrdProfiles=plymouth",
                 "InitrdPackages=plymouth-plugin-script plymouth-plugin-label ersa-boot-splash fontconfig libcryptsetup12"]
     out += boot.content + ["", "[Output]", f"OutputDirectory=%D/out/{dev.codename}/image", "SplitArtifacts=" + ",".join(boot.split)]
+    if sector_size is not None:
+        out.append(f"SectorSize={sector_size}")
     if not boot.el_torito:
         out.append("ElTorito=no")
     out += ["", "[Build]", f"SandboxTrees=%D/out/{dev.codename}/config/mkosi.sandbox"]

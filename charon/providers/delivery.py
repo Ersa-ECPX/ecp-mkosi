@@ -1,6 +1,5 @@
 """Image delivery artifacts. These providers never write to a device."""
 from dataclasses import dataclass
-from pathlib import Path
 from ..registry import CharonError, registry
 
 
@@ -45,15 +44,26 @@ class FastbootBundle:
 @registry.provides("delivery", "disk-image")
 class DiskImage:
     def bundle(self, dev, output=None, debug=False):
-        raise CharonError(f"{dev.codename} uses a disk image and has no separate boot files")
+        from ..disk_bundle import bundle
+        bundle(dev.codename, output)
 
     def payload(self, dev, version):
         return payload_names(dev, version)
 
     def deliver(self, dev):
+        writer = dev.get("delivery.writer", str, default="raw") if hasattr(dev, "get") else "raw"
+        if writer == "uuu":
+            self.bundle(dev)
+            bundle_dir = dev.root / "flash" / dev.codename
+            print(f"Flash the individual partitions with: cd {bundle_dir} && sudo uuu flash.uuu")
+            print("The device must be in U-Boot fastboot mode. The script replaces the GPT and eMMC boot firmware before flashing ECP partitions.")
+            return
         images = sorted(p for p in dev.output_dir("image").glob("*.raw*")
                         if ".root-" not in p.name and ".verity" not in p.name)
         if not images:
             raise CharonError(f"no disk image in {dev.output_dir('image')}; build one first")
         print(f"disk image: {images[-1]}")
-        print("Write it to the intended disk using scripts/install-raw --erase IMAGE /dev/DISK after checking the target.")
+        if writer == "raw":
+            print("Write it to the intended disk using scripts/install-raw --erase IMAGE /dev/DISK after checking the target.")
+        else:
+            raise CharonError(f"delivery.writer {writer!r} is not supported")

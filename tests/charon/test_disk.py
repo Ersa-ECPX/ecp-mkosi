@@ -37,6 +37,15 @@ class Disk(unittest.TestCase):
         del m["storage"]["gpt"]["recovery"]
         self.assertNotIn("ECP-RECOVERY", [p["label"] for p in layouts(m)["system"]])
 
+    def test_raw_bootloader_reservation_precedes_esp(self):
+        parts = layouts(manifest(bootloader="8M"))["system"]
+        self.assertEqual([p["label"] for p in parts[:2]], ["ECP-BOOT-FIRMWARE", "ECP-ESP"])
+        self.assertEqual(parts[0]["size"], "8M")
+        self.assertEqual(layouts(manifest(bootloader="8M"))["installer"][0]["label"], "ECP-BOOT-FIRMWARE")
+
+    def test_comet_has_no_installer_media(self):
+        self.assertNotIn("installer", layouts(Device("mecha-comet-rev3").data))
+
     def test_mistakes_are_named(self):
         for data, message in ((manifest(colour="red"), "unknown key"), (manifest(root="big"), "not a size"),
                               (manifest(installer={"esp": "1G"}), "installer needs"), ({"layout": {"mode": "ab"}, "storage": {}}, "is required")):

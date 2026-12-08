@@ -38,10 +38,11 @@ def decompressed(src, dst):
         shutil.copyfile(src, dst)
 
 
-def write_sparse(raw, dst, block=4096, head=1 << 20):
-    """Android sparse image of `raw`: data as RAW chunks, holes and zero runs as DONT_CARE (skipped by the flasher). img2simg writes zero
-    runs as FILL chunks, which make the bootloader write the whole range (24 GiB of zeros here). The first `head` bytes are always written
-    so that an old filesystem signature at the start of the partition cannot survive."""
+def write_sparse(raw, dst, block=4096, head=1 << 20, zero_fill=False, window=None):
+    """Android sparse image of `raw`: data as RAW chunks and holes as DONT_CARE by default.
+
+    With zero_fill=True, holes become FILL chunks of zeroes. This is needed for dm-verity images
+    when the target cannot be erased, so old data cannot survive in zero-filled image ranges."""
     size = os.path.getsize(raw)
     nblocks = size // block
     extents, fd = [], os.open(raw, os.O_RDONLY)
@@ -64,15 +65,25 @@ def write_sparse(raw, dst, block=4096, head=1 << 20):
             merged[-1][1] = max(merged[-1][1], e)
         else:
             merged.append([s, e])
+    window_start, window_end = window or (0, nblocks)
+    window_start = max(0, min(window_start, nblocks))
+    window_end = max(window_start, min(window_end, nblocks))
     chunks, at = [], 0
+    if window_start:
+        chunks.append(("skip", window_start))
+        at = window_start
     for s, e in merged:
-        e = min(e, nblocks)
+        s, e = max(s, window_start), min(e, window_end)
+        if e <= s:
+            continue
         if s > at:
-            chunks.append(("skip", s - at))
+            chunks.append(("fill" if zero_fill else "skip", s - at))
         chunks.append(("raw", e - s, s))
         at = e
-    if at < nblocks:
-        chunks.append(("skip", nblocks - at))
+    if at < window_end:
+        chunks.append(("fill" if zero_fill else "skip", window_end - at))
+    if window_end < nblocks:
+        chunks.append(("skip", nblocks - window_end))
     with open(raw, "rb") as src, open(dst, "wb") as out:
         out.write((0xED26FF3A).to_bytes(4, "little") + (1).to_bytes(2, "little") + (0).to_bytes(2, "little") + (28).to_bytes(2, "little")
                   + (12).to_bytes(2, "little") + block.to_bytes(4, "little") + nblocks.to_bytes(4, "little")
@@ -80,6 +91,8 @@ def write_sparse(raw, dst, block=4096, head=1 << 20):
         for c in chunks:
             if c[0] == "skip":
                 out.write((0xCAC3).to_bytes(2, "little") + (0).to_bytes(2, "little") + c[1].to_bytes(4, "little") + (12).to_bytes(4, "little"))
+            elif c[0] == "fill":
+                out.write((0xCAC2).to_bytes(2, "little") + (0).to_bytes(2, "little") + c[1].to_bytes(4, "little") + (16).to_bytes(4, "little") + b"\0\0\0\0")
             else:
                 n = c[1]
                 out.write((0xCAC1).to_bytes(2, "little") + (0).to_bytes(2, "little") + n.to_bytes(4, "little") + (12 + n * block).to_bytes(4, "little"))

@@ -18,7 +18,10 @@ def body(text):
 class Render(unittest.TestCase):
     def test_matches_committed_fragments(self):
         for name in all_devices():
-            files = render(Device(name))
+            dev = Device(name)
+            if dev.get("status") == "template":
+                continue
+            files = render(dev)
             self.assertIn("mkosi.conf.d/00-device.conf", files)
             self.assertIn("mkosi.sandbox/etc/zypp/zypp.conf", files)
             self.assertIn("mkosi.conf.d/10-profile-root.conf", files)
@@ -28,6 +31,14 @@ class Render(unittest.TestCase):
         load()
         with self.assertRaisesRegex(CharonError, "no provider.*lk2nd.*uefi"):
             registry.get("boot", "grub")
+
+    def test_comet_efi_handoff_is_rendered_without_iso_boot(self):
+        files = render(Device("mecha-comet-rev3"))
+        boot = files["mkosi.conf.d/00-device.conf"]
+        self.assertIn("Bootloader=systemd-boot", boot)
+        self.assertIn("ElTorito=no", boot)
+        self.assertIn("ECP-BOOT-FIRMWARE", files["mkosi.repart.system/00-bootloader.conf"])
+        self.assertNotIn("mkosi.conf.d/10-profile-installer.conf", files)
 
     def test_missing_field_names_the_field(self):
         with self.assertRaisesRegex(CharonError, "boot.nothing is required"):

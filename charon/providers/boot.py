@@ -32,6 +32,13 @@ class Uefi:
                  split=["uki", "partitions"], installer_split=["uki"],
                  # kernel-install's initial boot counter: the same number as in the kernel image's name above
                  extra={"etc/kernel/tries": f"{tries}\n"})
+        # A board DTB must follow the kernel through the UKI handoff. Without this,
+        # systemd-boot launches a UKI that can inherit an unsuitable firmware DTB.
+        # mkosi resolves this path inside the installed kernel package's DTB tree
+        # and ukify embeds the selected blob as the UKI .dtb section.
+        dtb = dev.get("boot.dtb", str, default=None)
+        if dtb:
+            b.content.append(f"Devicetrees={dtb}")
         if secure:
             b.validation = ["SecureBoot=yes", f"SecureBootKey={KEY}", f"SecureBootCertificate={CRT}", "SecureBootAutoEnroll=yes"]
             if tpm != "none":
@@ -49,3 +56,15 @@ class Lk2nd:
         # the split `initrd` already ends with the modules' cpio archive; no ESP, so no El Torito boot catalog
         return Boot(content=["Bootable=yes", "Bootloader=none", "UnifiedKernelImages=none"],
                     split=["kernel", "initrd", "partitions"], el_torito=False)
+
+
+@registry.provides("boot", "u-boot")
+class UBoot:
+    def settings(self, dev):
+        # The Mecha fork provides an EFI loader. Its variable persistence and boot counting
+        # still need a power-cycle test before this can be considered a working A/B path.
+        boot = Uefi().settings(dev)
+        boot.el_torito = False
+        if not dev.get("delivery.installer", bool, default=True):
+            boot.installer_split = None
+        return boot
