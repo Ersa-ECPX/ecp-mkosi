@@ -45,7 +45,7 @@ class FastbootBundle:
 class DiskImage:
     def bundle(self, dev, output=None, debug=False):
         from ..disk_bundle import bundle
-        bundle(dev.codename, output)
+        bundle(dev.codename, output, debug=debug)
 
     def payload(self, dev, version):
         return payload_names(dev, version)

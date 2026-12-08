@@ -196,7 +196,7 @@ def install_uboot_splash(raw_esp, device_dir, boot):
         subprocess.run(["mcopy", "-i", str(raw_esp), str(bmp), destination], check=True)
 
 
-def patch_dm_init_uki(raw_esp, image, manifest, partitions, sector_size):
+def patch_dm_init_uki(raw_esp, image, manifest, partitions, sector_size, debug=False):
     """Rebuild the initial UKI with a kernel-created dm-verity root and its original initrd.
 
     This only changes the ESP partition image in the delivery bundle. The mkosi disk image and its
@@ -273,6 +273,9 @@ def patch_dm_init_uki(raw_esp, image, manifest, partitions, sector_size):
         cmdline = [word for word in original if not word.startswith(discard)]
         cmdline.extend(dm_args)
         cmdline.append("root=/dev/dm-0")
+        if debug:
+            cmdline = [word for word in cmdline if word != "quiet" and not word.startswith(("loglevel=", "rd.systemd.log_level="))]
+            cmdline.extend(("loglevel=7", "ignore_loglevel", "rd.systemd.log_level=debug"))
         cmdline_file.write_text(" ".join(cmdline) + "\n")
 
         sections = {}
@@ -344,7 +347,7 @@ def patch_dm_init_uki(raw_esp, image, manifest, partitions, sector_size):
     return True
 
 
-def bundle(codename, output=None):
+def bundle(codename, output=None, debug=False):
     manifest = tomllib.loads((ROOT / "devices" / codename / "device.toml").read_text())
     image = latest_image(codename)
     out = Path(output).resolve() if output else ROOT / "flash" / codename
@@ -375,7 +378,7 @@ def bundle(codename, output=None):
         extract_partition(image, raw_path, part["start"] * sector_size, part["size"] * sector_size)
         if name == names["esp"]:
             install_uboot_splash(raw_path, ROOT / "devices" / codename, manifest["boot"])
-            patch_dm_init_uki(raw_path, image, manifest, partitions, sector_size)
+            patch_dm_init_uki(raw_path, image, manifest, partitions, sector_size, debug=debug)
         paths = sparse_partition_images(raw_path, out, name, zero_fill=True)
         raw_path.unlink()
         outputs.extend((name, path) for path in paths)
@@ -416,6 +419,8 @@ def bundle(codename, output=None):
     if manifest["boot"].get("dm_init", False):
         flash_text += ("The ECP-ESP payload contains a delivery-only UKI with a CONFIG_DM_INIT verity table and the original systemd initrd; "
                        "the source disk image's UKI is unchanged. Flash ECP-ESP.img from this bundle to use it.\n")
+    if debug:
+        flash_text += "Debug UKI: full kernel and initrd logging is enabled on the serial console.\n"
     flash_text += (f"GPT: rebuilt for {parse_size(gpt['disk_bytes'], f'devices/{codename}/storage.gpt.disk_bytes')} bytes, including the ECP partition labels.\n"
         f"Boot firmware: phone-boot.img from {manifest['boot']['firmware_package']}, flashed to the eMMC boot partition.\n"
         f"Data image: seeded Btrfs, {data_bytes / MIB:.0f} MiB; initrd is configured to grow the last ECP-DATA partition.\n\n"
