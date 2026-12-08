@@ -1,0 +1,51 @@
+schema = 1
+
+[[group]]
+name = "terminal-tools"
+source = "tumbleweed"
+why = "Useful tools on an SSH-first homelab image; btop is already in common."
+packages = ["tmux", "bat"]
+
+[[remove]]
+name = "Mesa-dri"
+why = "The headless image does not use accelerated graphics."
+
+[[remove]]
+name = "foundation-deck"
+why = "The headless image uses the Foundation CLI and service."
+
+[[remove]]
+name = "NetworkManager-wwan"
+why = "The Comet has no mobile modem."
+
+[[remove]]
+name = "ModemManager"
+why = "The Comet has no mobile modem."
+
+[[remove]]
+name = "pipewire-pulseaudio"
+why = "The SSH homelab profile has no audio session."
+
+[[remove]]
+name = "pipewire"
+why = "The SSH homelab profile has no audio session."
+
+[[remove]]
+name = "pipewire-spa-plugins-0_2"
+why = "The SSH homelab profile has no audio session."
+
+[[remove]]
+name = "pipewire-alsa"
+why = "The SSH homelab profile has no audio session."
+
+[[remove]]
+name = "wireplumber"
+why = "The SSH homelab profile has no audio session."
+
+[[remove]]
+name = "flatpak"
+why = "Application updates are outside this headless image."
+
+[[remove]]
+name = "typelib-1_0-Flatpak-1_0"
+why = "Application updates are outside this headless image."

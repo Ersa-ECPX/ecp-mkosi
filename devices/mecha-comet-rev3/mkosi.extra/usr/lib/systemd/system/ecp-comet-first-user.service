@@ -1,0 +1,13 @@
+[Unit]
+Description=Create the Comet homelab account on first boot
+After=local-fs.target
+Before=sshd.service
+RequiresMountsFor=/var /home
+ConditionPathExists=!/var/lib/ersa/comet-first-user-created
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ecp-comet-first-user
+
+[Install]
+WantedBy=multi-user.target

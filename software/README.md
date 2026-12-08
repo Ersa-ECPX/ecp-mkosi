@@ -13,11 +13,16 @@ software/platform/qcom/                 userspace every Qualcomm phone SoC needs
 software/platform/qcom-msm8953/         the MSM8953 / SDM450 / SDM632 family: kernel, audio configuration, SoC user space
 software/desktop/packages.toml          the GNOME desktop, GNOME and developer applications, multimedia, fonts for every script
 software/mobile/packages.toml           Phosh, a phone shell, with the GNOME session it runs on (the Redmi 5 testbed); mkosi.sandbox/ adds its repository
+software/headless/packages.toml         SSH/CLI variant with tmux, bat and btop (btop from common); strips splash and graphics
+software/kiosk/packages.toml            optional Cage + GNOME Clocks single-app Wayland session; hardware display launch untested
+software/boot/u-boot/packages.toml      generic U-Boot tools; the board boot-firmware RPM is device-specific
+software/platform/nxp/packages.toml    common to all NXP SoCs (empty until a genuine common dependency is identified)
+software/platform/nxp-imx8mm/           i.MX8M Mini SDMA and DDR firmware
 devices/<codename>/packages.toml        what is specific to one board (its firmware)
 ```
 
 A build of a device uses these lists **in this order**, resolved in one place (`scripts/charon build <device> --dry-run`):
-`software/common`, `software/<arch>` (the `arch` value of `device.toml`, as it is written there), `software/boot/<boot.method>`, `software/tpm/<security.tpm>` (unless `none`), `software/platform/<name>` for
+`software/common`, `software/<arch>` (the `arch` value of `device.toml`, as it is written there), `software/boot/<boot.method>` and optional `[boot] layers`, `software/tpm/<security.tpm>` (unless `none`), `software/platform/<name>` for
 each name in `[software] platforms` (general to specific), `software/<variant>` (`[software] variant`), then `devices/<codename>`. A layer's `mkosi.extra/` is
 copied into the image in the same order. A
 package belongs in exactly one of them; Charon refuses duplicates. Lists only add: a later list cannot remove an earlier one's package

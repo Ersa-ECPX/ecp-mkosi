@@ -1,0 +1,32 @@
+# Optional single-app Wayland session for the Comet; select variant="kiosk" after display validation.
+schema = 1
+
+[[group]]
+name = "single-app-display"
+source = "tumbleweed"
+why = "Cage presents GNOME Clocks as a full-screen Wayland kiosk."
+packages = ["cage", "gnome-clocks", "tmux", "bat"]
+
+[[remove]]
+name = "plymouth"
+why = "The kiosk starts after boot and has no splash."
+
+[[remove]]
+name = "plymouth-branding-upstream"
+why = "The kiosk starts after boot and has no splash."
+
+[[remove]]
+name = "plymouth-plugin-script"
+why = "The kiosk starts after boot and has no splash."
+
+[[remove]]
+name = "plymouth-plugin-label"
+why = "The kiosk starts after boot and has no splash."
+
+[[remove]]
+name = "ersa-boot-splash"
+why = "The kiosk starts after boot and has no splash."
+
+[[remove]]
+name = "foundation-deck"
+why = "Foundation remains accessible over SSH."

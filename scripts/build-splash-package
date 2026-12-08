@@ -18,7 +18,7 @@ mkdir -p "$build_dir"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS,rpmdb,tmp} "$pac
 # Plymouth cannot load SVG. Render the logo PNGs from the branding SVG into a private copy
 # of the package sources so the SVG stays the single source of truth.
 sources="$build_dir/SOURCES"
-cp -a packages/ersa-boot-splash/SOURCES/. "$sources/"
+cp -a packages/recipes/core/ersa-boot-splash/SOURCES/. "$sources/"
 cp branding/ersa-mark-light.svg "$sources/ersa-logo.svg"
 rsvg-convert --width 160 --height 160 --keep-aspect-ratio "$sources/ersa-logo.svg" -o "$sources/ersa-logo.png"
 rsvg-convert --width 320 --height 320 --keep-aspect-ratio "$sources/ersa-logo.svg" -o "$sources/ersa-logo@2x.png"
@@ -30,6 +30,6 @@ rpmbuild --define "_topdir $build_dir" \
   --define "_dbpath $build_dir/rpmdb" \
   --define "_tmppath $build_dir/tmp" \
   --define "_sourcedir $sources" \
-  -bb packages/ersa-boot-splash/ersa-boot-splash.spec
+  -bb packages/recipes/core/ersa-boot-splash/ersa-boot-splash.spec
 rm -f "$package_dir"/ersa-boot-splash-*.rpm
 cp "$build_dir"/RPMS/noarch/ersa-boot-splash-*.rpm "$package_dir/"

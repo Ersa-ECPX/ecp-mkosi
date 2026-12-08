@@ -1,0 +1,3 @@
+# Only software required by every supported NXP SoC belongs here.
+# No such RPM is required by the current i.MX8M Mini port.
+schema = 1

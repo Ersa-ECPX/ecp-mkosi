@@ -1,0 +1,7 @@
+schema = 1
+
+[[package]]
+name = "firmware-nxp-imx8mm"
+source = "ecp"
+group = "firmware"
+why = "i.MX8M Mini SDMA firmware and LPDDR4 training blobs used by the boot image build."

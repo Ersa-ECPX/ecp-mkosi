@@ -48,13 +48,14 @@ packages = [
 [[group]]
 name = "networking"
 source = "tumbleweed"
-why = "Networking, Wi-Fi, mobile broadband and the firewall."
+why = "Networking, Wi-Fi (NetworkManager, wpa_supplicant, iw and the regulatory database), mobile broadband and the firewall."
 packages = [
   "NetworkManager",
   "NetworkManager-bluetooth",
   "NetworkManager-wwan",
   "NetworkManager-tui",
   "wpa_supplicant",
+  "wireless-regdb",
   "ModemManager",
   "firewalld",
 ]

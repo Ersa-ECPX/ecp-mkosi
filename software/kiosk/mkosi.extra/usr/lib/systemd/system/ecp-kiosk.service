@@ -1,0 +1,19 @@
+[Unit]
+Description=Ersa Compute Platform kiosk clock
+After=systemd-user-sessions.service systemd-logind.service
+Wants=systemd-logind.service
+Conflicts=getty@tty1.service
+
+[Service]
+Type=simple
+User=ecp-kiosk
+PAMName=login
+TTYPath=/dev/tty1
+StandardInput=tty
+StandardOutput=journal
+Environment=XDG_SESSION_TYPE=wayland
+ExecStart=/usr/bin/cage -s -- /usr/bin/gnome-clocks
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

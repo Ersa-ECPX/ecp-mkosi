@@ -1,0 +1,7 @@
+schema = 1
+
+[[package]]
+name = "u-boot-tools"
+source = "tumbleweed"
+group = "boot"
+why = "Generic mkimage and U-Boot utilities used by boards booted through U-Boot."

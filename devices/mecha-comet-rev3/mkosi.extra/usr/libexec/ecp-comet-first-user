@@ -1,0 +1,11 @@
+#!/bin/sh
+# One-time homelab account requested for Comet Rev3. The password is public and should be changed after first login.
+set -eu
+marker=/var/lib/ersa/comet-first-user-created
+[ ! -e "$marker" ] || exit 0
+if ! id ersa >/dev/null 2>&1; then
+    useradd --create-home --shell /bin/bash --groups wheel --comment "Comet homelab user" ersa
+fi
+printf '%s\n' 'ersa:ersa' | chpasswd
+mkdir -p /var/lib/ersa
+touch "$marker"

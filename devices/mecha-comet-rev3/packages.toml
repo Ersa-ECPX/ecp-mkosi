@@ -1,0 +1,25 @@
+schema = 1
+
+[[package]]
+name = "kernel-nxp-imx8mm-mecha-comet-rev3"
+source = "ecp"
+group = "kernel"
+why = "Pinned Rev3 vendor kernel, modules and device tree."
+
+[[package]]
+name = "u-boot-nxp-imx8mm-mecha-comet-rev3"
+source = "ecp"
+group = "boot"
+why = "Pinned SPL, BL31 and U-Boot flash artifact; installing the RPM does not flash boot firmware."
+
+[[package]]
+name = "firmware-broadcom-wlan-bcm43455"
+source = "ecp"
+group = "firmware"
+why = "BCM43455 Wi-Fi and Bluetooth firmware used by this board."
+
+[[package]]
+name = "firmware-nxp-imx8mm-mecha-comet-rev3"
+source = "ecp"
+group = "firmware"
+why = "Board-specific BCM43455 NVRAM calibration file."
