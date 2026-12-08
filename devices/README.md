@@ -54,7 +54,7 @@ Nothing above is tested. `mode = "staged"` (an image staged on the data volume, 
 
 ## The Redmi 5 image path (first attempt)
 
-For `xiaomi-rosy` (`android-partitions`, boot method `lk2nd`): `scripts/build xiaomi-rosy --profile root` makes a throwaway disk with only the root (EROFS, `Verity=data`) and the hash tree, split out as `root` and `verity` images, plus the kernel (and mkosi's own initrd, which this device does not use); `scripts/charon bundle xiaomi-rosy` then writes the ext2 boot image, the data volume and `FLASH.txt`.
+For `xiaomi-rosy` (`android-partitions`, boot method `lk2nd`): `scripts/build xiaomi-rosy --profile root` makes a throwaway disk with only the root (EROFS, `Verity=data`) and the hash tree, split out as `root` and `verity` images, plus the kernel (and mkosi's own initrd, which this device does not use); `scripts/charon deliver xiaomi-rosy` then writes the ext2 boot image, the data volume and `FLASH.txt`.
 
 **Two stages.** lk2nd gives the initramfs about 20 MiB (its 50 MiB boot window minus the 28 MiB kernel and 2 MiB for the device tree; `lk2nd/boot/extlinux.c`). The systemd initrd, trimmed as far as `charon initrd provider` could take it, was still 20.8 MiB, so the device uses a first stage (`[boot] initrd = "first-stage"`): a static busybox and `firststage/init`, 1.1 MiB, which mount the verity root, the data volume and the `/etc` overlay and `switch_root` into the real system. The real system is the second stage, so its systemd, udev, Plymouth (the boot splash) and fonts need no room in lk2nd's window. The kernel creates the verity device from `dm-mod.create=` (`CONFIG_DM_INIT`), naming the partitions by `PARTLABEL=`, which the kernel resolves early in boot (read in `drivers/md/dm-table.c` and `block/early-lookup.c`).
 

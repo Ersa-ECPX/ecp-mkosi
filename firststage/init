@@ -1,7 +1,7 @@
 #!/bin/busybox sh
 # First stage for a device with no UEFI and little room for an initramfs (see devices/README.md): mount the dm-verity root, the data
 # volume and the /etc overlay, then switch_root into the real system, which is the second stage.
-# Everything comes from the kernel command line (written by scripts/charon bundle): dm-mod.create= (the kernel has already made
+# Everything comes from the kernel command line (written by scripts/charon deliver): dm-mod.create= (the kernel has already made
 # /dev/dm-0), rootfstype=, ecp.data=/dev/disk/by-partlabel/NAME (btrfs with subvolumes var and home), ecp.wait=SECONDS (default 30).
 # On failure it says why, shows the kernel's device-mapper messages and starts a shell.
 

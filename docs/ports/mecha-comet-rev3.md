@@ -46,7 +46,7 @@ An A/B layout is considered recovered only after the failed-boot and interrupted
 | Component | Ref | Commit |
 | --- | --- | --- |
 | [kernel](https://github.com/chiragp-mecha/linux-imx) | `scarthgap-6.6.36` | `98f2850cc26568705baaa8f27059360e4a3ce2dd` |
-| [u_boot](https://github.com/ersascape/u-boot) | `imx-2023.04.y` | `d867fd135008ecca6ee7f42fa0e5c143fc8f72e5` |
+| [u_boot](https://github.com/ersascape/u-boot) | `fix/mecha-comet-splash` | `19e2b79ff682fc3a546383a04b84e77a404347c9` |
 | [atf](https://github.com/ersascape/imx-atf) | `lf_v2.6` | `616a4588f333522d50a55bedd2b9a90a51474a75` |
 | [imx_mkimage](https://github.com/ersascape/imx-mkimage) | `imx-mkimage-mecha` | `4ea367f2f8df1543891d62d29ae9bfaa423f442d` |
 | [pmaports_reference](https://github.com/ersascape/pmaports) | `master` | `2c05d7f40c7145a215d5f453105c5500e86a969f` |
@@ -58,7 +58,7 @@ The image output directory is `out/mecha-comet-rev3/image/`. These commands desc
 
 ## Deployment and updates
 
-After building, `scripts/charon deliver mecha-comet-rev3` identifies the disk image and prints its installation path. Check the target disk and hardware boot firmware before writing it.
+After building, `scripts/charon deliver mecha-comet-rev3` prepares the UUU flash bundle under `flash/mecha-comet-rev3/`. Review `FLASH.txt` and the partition layout before flashing.
 The manifest requests A/B root slots. OTA, boot selection and fallback remain unverified until the validation checks above pass.
 
 ## Investigation notes
@@ -98,7 +98,9 @@ The pinned pmaports `deviceinfo` uses `deviceinfo_sd_embed_firmware=...:33` and 
 
 An optional `software/kiosk` variant installs Cage and GNOME Clocks with a dedicated `ecp-kiosk` service on tty1; it keeps SSH available. The preview at `out/previews/comet-kiosk-clock.html` explores a simpler clock design, not the appearance of GNOME Clocks. The manifest remains `headless` until the display stack and kiosk launch are checked on Rev3 hardware.
 
-To build the independent boot firmware RPM, run `scripts/build-rpms --device mecha-comet-rev3 u-boot-nxp-imx8mm-mecha-comet-rev3`. The output belongs under `mkosi.packages.d/mecha-comet-rev3/`. The device is `planned` with a provisional 3.5 GiB image cap; `scripts/build mecha-comet-rev3` builds a bring-up disk image, but does not mean its boot or storage layout has been hardware validated. After the image is built, `scripts/charon deliver mecha-comet-rev3` extracts `phone-boot.img` next to the disk image, checks it against the reserved bootloader partition, and prints the UUU command. Review both targets before using UUU; the flash flow still needs hardware validation.
+To build the independent boot firmware RPM, run `scripts/build-rpms --device mecha-comet-rev3 u-boot-nxp-imx8mm-mecha-comet-rev3`. The output belongs under `mkosi.packages.d/mecha-comet-rev3/`. The device is `planned` with a provisional 3.5 GiB image cap; `scripts/build mecha-comet-rev3` builds a bring-up disk image, but does not mean its boot or storage layout has been hardware validated. After the image is built, `scripts/charon deliver mecha-comet-rev3` creates `flash/mecha-comet-rev3/` with a GPT image sized for the measured eMMC, `phone-boot.img`, and individual Android-sparse partition images. `flash.uuu` writes the GPT labels, U-Boot to eMMC boot partition 1, configures eMMC boot selection, and flashes the ECP partitions. The root image is split into sub-1-GiB windows because the board advertises a 1-GiB Fastboot download limit. This flow is not hardware validated; keep recovery access available and review the destructive GPT/data changes before using UUU.
+
+The Comet uses the existing systemd initrd with the kernel's `CONFIG_DM_INIT` verity table. `charon deliver` rebuilds the UEFI UKI in the delivery ESP with a derived dm-verity table while preserving its systemd initrd; the source disk image and release UKI remain unchanged. The initrd's UEFI data-link path expands ECP-DATA and mounts its Btrfs subvolumes. This path still needs an on-device boot test; do not treat it as validated.
 
 Once the 6.6 baseline boots and recovers reliably, test an upstream TF-A release (`PLAT=imx8mm`), then a newer U-Boot carrying the Mecha board support, then a newer kernel with the Rev3 DTB and drivers. Change one boot-chain component at a time and preserve the known-good image for recovery. The newer i.MX8M Plus Comet material is a different board and does not supply this Mini's device tree or LPDDR4 timing.
 

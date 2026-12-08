@@ -124,42 +124,29 @@ charon plan xiaomi\-rosy
 charon plan xiaomi\-rosy \-\-json
 .fi
 .TP
-.B bundle
-create the files that make a built image boot on a device.
+.B deliver
+prepare what gets an image onto a device.
 .PP
-Writes the device's boot files and images from the last build (for the Redmi 5: boot.img, root.img, verity.img,
-data.simg and FLASH.txt, flashed with fastboot). \-\-debug shows messages on screen, keeps a panic on screen and adds
-ecp.debug=usb, which starts the USB serial console and network link (ssh USER@172.16.42.1).
+Prepares a fastboot or UUU flash bundle, or identifies a raw disk image. It never writes to hardware.
 .RS
 .TP
 .B \-\-debug
-messages on screen, no reboot on panic, USB debug gadget (ecp.debug=usb)
+enable diagnostic boot logging where supported
 .RE
 .RS
 .TP
 .B \-\-output DIR
-where to write (default: flash/DEVICE)
+flash bundle directory (default: flash/DEVICE)
 .RE
-.PP
-Examples:
-.br
-.nf
-charon bundle xiaomi\-rosy
-.fi
-.br
-.nf
-charon bundle xiaomi\-rosy \-\-debug \-\-output /tmp/rosy
-.fi
-.TP
-.B deliver
-prepare what gets an image onto a device.
-.PP
-Runs the device's delivery provider (a fastboot bundle, a disk image). It never writes to hardware: it prints how.
 .PP
 Examples:
 .br
 .nf
 charon deliver xiaomi\-rosy
+.fi
+.br
+.nf
+charon deliver mecha\-comet\-rev3 \-\-debug \-\-output /tmp/comet
 .fi
 .TP
 .B test

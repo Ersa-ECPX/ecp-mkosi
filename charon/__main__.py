@@ -53,14 +53,10 @@ def cmd_wiki(a):
         print(f"wrote {dst.relative_to(ROOT)}")
 
 
-def cmd_bundle(a):
-    load()
-    Device(a.device).provider("delivery").bundle(Device(a.device), a.output, a.debug)
-
-
 def cmd_deliver(a):
     load()
-    Device(a.device).provider("delivery").deliver(Device(a.device))
+    dev = Device(a.device)
+    dev.provider("delivery").deliver(dev, a.output, a.debug)
 
 
 def cmd_test(a):
@@ -161,14 +157,10 @@ COMMANDS = {
     "plan": ("check a device manifest and plan its layout",
              "Validates device.toml (sizes, partition fit, boot window) and prints the plan. A device that fails is not a build target.",
              ["charon plan xiaomi-rosy", "charon plan xiaomi-rosy --json"]),
-    "bundle": ("create the files that make a built image boot on a device",
-                   "Writes the device's boot files and images from the last build (for the Redmi 5: boot.img, root.img, verity.img,\n"
-                   "data.simg and FLASH.txt, flashed with fastboot). --debug shows messages on screen, keeps a panic on screen and adds\n"
-                   "ecp.debug=usb, which starts the USB serial console and network link (ssh USER@172.16.42.1).",
-                   ["charon bundle xiaomi-rosy", "charon bundle xiaomi-rosy --debug --output /tmp/rosy"]),
     "deliver": ("prepare what gets an image onto a device",
-                "Runs the device's delivery provider (a fastboot bundle, a disk image). It never writes to hardware: it prints how.",
-                ["charon deliver xiaomi-rosy"]),
+                "Prepares flash artifacts for phones and UUU devices, or identifies a raw disk image. --debug adds diagnostic boot\n"
+                "messages and USB access on supported devices. It never writes to hardware.",
+                ["charon deliver xiaomi-rosy", "charon deliver mecha-comet-rev3", "charon deliver xiaomi-rosy --debug --output /tmp/rosy"]),
     "test": ("run a device's QEMU test suite",
              "With no suite, lists the suites enabled for the device (test.suites in device.toml). Arguments after the suite go to it.\n"
              "--list shows the suites of every device.",
@@ -250,13 +242,10 @@ def build_parser():
     pl.add_argument("device", metavar="DEVICE", help="a device codename")
     pl.add_argument("--json", action="store_true", help="machine-readable output")
     pl.set_defaults(fn=lambda a: __import__("charon.plan", fromlist=["main"]).main([a.device] + (["--json"] if a.json else [])))
-    bf = add("bundle")
-    bf.add_argument("device", metavar="DEVICE", help="a device codename")
-    bf.add_argument("--debug", action="store_true", help="messages on screen, no reboot on panic, USB debug gadget (ecp.debug=usb)")
-    bf.add_argument("--output", type=Path, metavar="DIR", help="where to write (default: flash/DEVICE)")
-    bf.set_defaults(fn=cmd_bundle)
     dl = add("deliver")
     dl.add_argument("device", metavar="DEVICE", help="a device codename")
+    dl.add_argument("--debug", action="store_true", help="add diagnostic boot logging where supported")
+    dl.add_argument("--output", type=Path, metavar="DIR", help="flash bundle directory (default: flash/DEVICE)")
     dl.set_defaults(fn=cmd_deliver)
     t = add("test")
     t.add_argument("device", metavar="DEVICE", nargs="?", help="a device codename")

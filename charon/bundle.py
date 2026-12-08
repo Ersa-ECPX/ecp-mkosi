@@ -1,6 +1,6 @@
 """Write the files a lk2nd device is flashed with, from the last `scripts/build DEVICE --profile root`.
 
-  scripts/charon bundle CODENAME [--output DIR] [--debug]     (default: flash/CODENAME)
+  scripts/charon deliver CODENAME [--output DIR] [--debug]     (default: flash/CODENAME)
 
 Writes boot.img (ext2: kernel, initrd, device tree, extlinux.conf), data.simg (btrfs data volume), root.img, verity.img and FLASH.txt.
 Fails if the initrd does not fit lk2nd's boot memory or an image does not fit its partition. Nothing is flashed. Not tested on a device.
@@ -19,7 +19,7 @@ MIB = 1 << 20
 
 
 def fail(msg):
-    print(f"charon bundle: {msg}", file=sys.stderr)
+    print(f"charon deliver: {msg}", file=sys.stderr)
     sys.exit(1)
 
 
@@ -116,7 +116,7 @@ def main(argv):
         del argv[i:i + 2]
     args = [a for a in argv if not a.startswith("--")]
     if len(args) != 1 or len(args) != len(argv):
-        fail("usage: scripts/charon bundle CODENAME [--output DIR] [--debug]")
+        fail("usage: scripts/charon deliver CODENAME [--output DIR] [--debug]")
     codename = args[0]
     out = out or ROOT / "flash" / codename
     m = tomllib.loads((ROOT / "devices" / codename / "device.toml").read_text())

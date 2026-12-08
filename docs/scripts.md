@@ -62,8 +62,7 @@ accepted only from this machine or a private network; anything on the internet m
 | `charon plan DEVICE [--json]` | Validates a device manifest and checks the selected layout without writing a disk. |
 | `charon render DEVICE` | Renders device settings, zypp sandbox settings and repart files under `out/DEVICE/config/`. Generated files are not committed. |
 | `charon payload [--device DEVICE\|ARCH] VERSION [--field NAME]` | Prints the release file names of a device (update archive, feed, installer, and the `root` profile files they are made from), derived from its architecture and `build.rpm_arch`. With no device, the only disk-image device. `make-update-archive`, `stage-payload`, `publish-feed` and `release` use it, and take `--device` (`stage-payload` a second argument). |
-| `charon bundle DEVICE [--output DIR] [--debug]` | Writes the fastboot bundle selected by `delivery.method` from a completed root-profile build. Never flashes a device. |
-| `charon deliver DEVICE` | Builds a fastboot bundle or identifies a disk image according to `delivery.method`; never writes to hardware. |
+| `charon deliver DEVICE [--output DIR] [--debug]` | Prepares a fastboot or UUU flash bundle, or identifies a raw disk image. Never writes to hardware. |
 | `charon test --list`, `charon test DEVICE [SUITE] [args]` | Lists enabled QEMU suites or runs one of the existing `qemu-*` scripts for the device. |
 | `charon` first-stage initrd provider | Builds the static busybox first stage from the root image when `boot.initrd` selects it. |
 | `charon` systemd initrd provider | Trims a systemd initrd using the device manifest when `boot.initrd` selects it. |

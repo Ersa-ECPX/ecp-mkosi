@@ -10,7 +10,7 @@ scripts/fetch-sources                 # clone foundation/ and packages/ (once)
 scripts/build x86-64                  # the normal disk image of the generic PC
 scripts/build x86-64 --profile root   # the update payload files
 scripts/build x86-64 --profile installer
-scripts/build xiaomi-rosy --profile root     # a phone: root and hash tree; then `scripts/charon bundle xiaomi-rosy`
+scripts/build xiaomi-rosy --profile root     # a phone: root and hash tree; then `scripts/charon deliver xiaomi-rosy`
 ```
 
 Needs mkosi 27.1 (checked), `sudo` (mkosi mounts and partitions; it asks for a terminal), `podman` for the compiled packages, and

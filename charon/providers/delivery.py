@@ -34,8 +34,8 @@ class FastbootBundle:
         from ..bundle import main
         main([dev.codename, *(["--output", str(output)] if output else []), *(["--debug"] if debug else [])])
 
-    def deliver(self, dev):
-        self.bundle(dev)
+    def deliver(self, dev, output=None, debug=False):
+        self.bundle(dev, output, debug)
 
     def payload(self, dev, version):
         raise CharonError(f"{dev.codename} is delivered as a fastboot bundle; it has no update archive (updates are staged by the device's own layout)")
@@ -50,14 +50,16 @@ class DiskImage:
     def payload(self, dev, version):
         return payload_names(dev, version)
 
-    def deliver(self, dev):
+    def deliver(self, dev, output=None, debug=False):
         writer = dev.get("delivery.writer", str, default="raw") if hasattr(dev, "get") else "raw"
         if writer == "uuu":
-            self.bundle(dev)
-            bundle_dir = dev.root / "flash" / dev.codename
+            self.bundle(dev, output, debug)
+            bundle_dir = output.resolve() if output else dev.root / "flash" / dev.codename
             print(f"Flash the individual partitions with: cd {bundle_dir} && sudo uuu flash.uuu")
             print("The device must be in U-Boot fastboot mode. The script replaces the GPT and eMMC boot firmware before flashing ECP partitions.")
             return
+        if output or debug:
+            raise CharonError("--output and --debug require a device that generates a flash bundle")
         images = sorted(p for p in dev.output_dir("image").glob("*.raw*")
                         if ".root-" not in p.name and ".verity" not in p.name)
         if not images:

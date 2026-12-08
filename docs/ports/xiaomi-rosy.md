@@ -22,7 +22,6 @@ Device: `xiaomi-rosy`. Manifest status: **planned**.
 | Package | Manifest state |
 | --- | --- |
 | firmware-xiaomi-rosy | selected |
-| busybox-static | selected |
 
 ## Hardware validation
 
@@ -50,5 +49,5 @@ The image output directory is `out/xiaomi-rosy/image/`. These commands describe 
 
 ## Deployment and updates
 
-After building, `scripts/charon bundle xiaomi-rosy` prepares flash files and instructions. Review the generated instructions and device partition layout before flashing.
+After building, `scripts/charon deliver xiaomi-rosy` prepares flash files and instructions. Review the generated instructions and device partition layout before flashing.
 The manifest requests `single` root mode; inspect its update support before publishing an update feed.

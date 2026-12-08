@@ -17,7 +17,7 @@ MIB = 1 << 20
 
 
 def fail(message):
-    print(f"charon bundle: {message}", file=sys.stderr)
+    print(f"charon deliver: {message}", file=sys.stderr)
     raise SystemExit(1)
 
 

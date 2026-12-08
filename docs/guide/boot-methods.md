@@ -40,7 +40,7 @@ providers that exist.
 
 ### What `lk2nd` produces
 
-lk2nd does not run a UKI. Charon's bundle step (`charon bundle`) writes an ext2 boot image holding the kernel, device tree, a
+lk2nd does not run a UKI. Charon's bundle step (`charon deliver`) writes an ext2 boot image holding the kernel, device tree, a
 small first-stage initrd and an `extlinux.conf`; the root and its hash tree are flashed to their own partitions. dm-verity is set up
 by the first stage from the kernel command line (`dm-mod.create`), because the phone's boot window is too small for the systemd
 initrd (about 20 MiB for the initramfs). There is no Secure Boot, so this path is verified-root but not verified-boot.

@@ -249,11 +249,14 @@ def _port_page(codename: str, data: dict, packages: dict | None, notes: str = ""
     delivery = data.get("delivery", {}).get("method", "")
     if status == "template":
         lines.append("No deployment procedure is available while the manifest is a template. Do not flash generated artifacts from it.")
+    elif delivery == "disk-image" and data.get("delivery", {}).get("writer") == "uuu":
+        lines.append(f"After building, `scripts/charon deliver {codename}` prepares the UUU flash bundle under `flash/{codename}/`. "
+                     "Review `FLASH.txt` and the partition layout before flashing.")
     elif delivery == "disk-image":
         lines.append(f"After building, `scripts/charon deliver {codename}` identifies the disk image and prints its installation path. "
                      "Check the target disk and hardware boot firmware before writing it.")
     elif delivery == "fastboot-bundle":
-        lines.append(f"After building, `scripts/charon bundle {codename}` prepares flash files and instructions. "
+        lines.append(f"After building, `scripts/charon deliver {codename}` prepares flash files and instructions. "
                      "Review the generated instructions and device partition layout before flashing.")
     else:
         lines.append("A deployment provider has not been recorded.")

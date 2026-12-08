@@ -129,7 +129,7 @@ line and the repart definitions are what the device will see.
 
 ```
 scripts/build <codename> --profile root           # root filesystem, hash tree, kernel, root hash
-scripts/charon bundle <codename> --debug          # phones: the boot image, data volume and FLASH.txt
+scripts/charon deliver <codename> --debug          # phones: the boot image, data volume and FLASH.txt
 scripts/build <codename>                          # UEFI machines: the full disk image
 scripts/build <codename> --profile installer      # UEFI machines: the installer medium
 ```

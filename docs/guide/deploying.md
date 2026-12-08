@@ -8,7 +8,7 @@ system is `foundation update`; the two share one archive format.
 | One PC, by hand | installer medium, then `foundation deploy` | [One machine](#one-machine) |
 | A batch of PCs | the same medium with a preseed file, then updates over the feed | [Many machines](#many-machines) |
 | A virtual machine | `scripts/qemu-try`, or the raw disk image | [Virtual machines](#virtual-machines) |
-| A phone (Redmi 5) | `charon bundle`, then `fastboot` | [A phone](#a-phone) |
+| A phone (Redmi 5) | `charon deliver`, then `fastboot` | [A phone](#a-phone) |
 | Already installed | `foundation update install` | [Updating](#updating) |
 
 ## One machine
@@ -101,13 +101,13 @@ Phones do not use the installer or an update archive. A bundle of files is flash
 
 ```mermaid
 flowchart LR
-  B["scripts/build xiaomi-rosy --profile root"] --> C["scripts/charon bundle xiaomi-rosy"]
+  B["scripts/build xiaomi-rosy --profile root"] --> C["scripts/charon deliver xiaomi-rosy"]
   C --> F["flash/xiaomi-rosy: root.img, verity.img, boot.img, data.simg, FLASH.txt"]
   F --> L["fastboot flash system, cust, cache, userdata"]
   L --> R["lk2nd reads boot.img from cache and starts the kernel"]
 ```
 
-`charon bundle` never flashes anything; it writes `FLASH.txt` with the commands, and `--debug` adds an on-screen console and a USB
+`charon deliver` never flashes anything; it writes `FLASH.txt` with the commands, and `--debug` adds an on-screen console and a USB
 serial and network gadget (`ssh USER@172.16.42.1`). Flashing erases the partitions it writes, including `userdata`. The phone is a test
 device: `[validated]` in its `device.toml` records what has been shown on hardware, and `target` status is refused until all of it has.
 See [Boot methods](boot-methods.md) for how lk2nd differs from UEFI.

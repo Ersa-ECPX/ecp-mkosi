@@ -41,10 +41,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ecp-qemu-") as tmp:
         tmp = Path(tmp)
         flash = tmp / "flash"
-        r = subprocess.run([str(ROOT / "scripts" / "charon"), "bundle", codename, "--output", str(flash)], capture_output=True, text=True)
+        r = subprocess.run([str(ROOT / "scripts" / "charon"), "deliver", codename, "--output", str(flash)], capture_output=True, text=True)
         print(r.stdout, end="")
         if r.returncode != 0:
-            fail("charon bundle failed:\n" + r.stderr)
+            fail("charon deliver failed:\n" + r.stderr)
         def cat(path):
             return subprocess.run(["debugfs", "-R", f"cat {path}", str(flash / "boot.img")], capture_output=True).stdout
         conf = cat("/extlinux/extlinux.conf").decode()
