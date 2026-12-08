@@ -70,6 +70,8 @@ third-party repository a layer names; not signed or built by us).
 | `root` | `--profile root` | a throwaway disk, split into root filesystem, hash tree, kernel image and root hash | the update archive; a phone's boot files |
 | `installer` | `--profile installer` | a small bootable medium with the installer and the whole system as its payload | installing on machines |
 
+The installer carries the root profile's update archive as its payload, so it needs the root build of the **same version**. `scripts/build DEVICE --profile installer` builds the root profile first when its files for that version are missing, and reuses them when they are there (rebuild the root with `--profile root --force`). `scripts/release` always builds both.
+
 ## Where the output goes
 
 ```

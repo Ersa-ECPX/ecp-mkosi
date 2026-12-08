@@ -1,4 +1,4 @@
-.TH CHARON 1 "2026-12-04" "Ersa Compute Platform" "Ersa Compute Platform"
+.TH CHARON 1 "2026-12-06" "Ersa Compute Platform" "Ersa Compute Platform"
 .SH NAME
 charon \- build Ersa Compute Platform images
 .SH SYNOPSIS
@@ -47,10 +47,26 @@ Examples:
 charon packages xiaomi\-rosy
 .fi
 .TP
-.B wiki
-write the device pages under out/wiki/devices/.
+.B kernel\-config
+check a kernel config against device requirements.
 .PP
-Generates one wiki page per device from device.toml and its validation gates.
+Checks the shared, platform and device kernel config fragments against a supplied .config.
+.RS
+.TP
+.B \-\-config
+kernel .config file; default is the recipe's ecp.config
+.RE
+.PP
+Examples:
+.br
+.nf
+charon kernel\-config mecha\-comet\-rev3 \-\-config out/kernel/.config
+.fi
+.TP
+.B wiki
+write device pages and port pages.
+.PP
+Generates device pages under out/wiki/devices/ and status pages under docs/ports/ from device.toml, package lists and optional devices/DEVICE/NOTES.md. The HTML wiki includes the port pages.
 .PP
 Examples:
 .br

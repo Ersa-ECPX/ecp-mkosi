@@ -22,6 +22,7 @@ may hold `|` inside code, nested lists, emphasis, code spans, links, rules) and 
 """
 
 import datetime
+import glob
 import html
 import json
 import os
@@ -30,6 +31,7 @@ import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -267,6 +269,9 @@ def categories():
         result = json.load(handle)["categories"]
     for category in result:
         category["pages"] = [entry if isinstance(entry, dict) else {"path": entry} for entry in category["pages"]]
+        if category["title"] == "Device ports":
+            category["pages"].extend({"path": os.path.relpath(path, ROOT)}
+                                     for path in sorted(glob.glob(os.path.join(ROOT, "docs", "ports", "*.md"))))
     listed = {entry["path"] for category in result for entry in category["pages"]}
     found = []
     for directory in ("docs", "docs/features"):
@@ -314,6 +319,10 @@ def plain(markdown):
 
 
 def build(output=None, pages=None, cname=""):
+    if pages is None:
+        sys.path.insert(0, ROOT)
+        from charon.wiki import write_ports
+        write_ports(Path(ROOT))
     pages = pages or page_list()
     blurbs = {category["title"]: category["blurb"] for category in categories()}
     short = labels()

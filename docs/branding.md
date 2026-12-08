@@ -26,7 +26,7 @@ are installed for GDM and Plymouth.
 
 ## Boot splash
 
-The theme is packaged by `packages/ersa-boot-splash/ersa-boot-splash.spec`, installed in the root image and the initrd, and
+The theme is packaged by `packages/recipes/core/ersa-boot-splash/ersa-boot-splash.spec`, installed in the root image and the initrd, and
 selected with `Theme=ersa` in both. It was copied on 2026-11-03 from an earlier installed `ersa` theme; its original packaging
 declared the licence `unknown`, so confirm it before publishing images or RPMs. The Plymouth program and plugin are
 distribution packages.

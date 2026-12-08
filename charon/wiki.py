@@ -1,5 +1,6 @@
 """Render device manifests as Markdown pages for the Ersa Compute Platform wiki."""
 
+import re
 import tomllib
 from pathlib import Path
 
@@ -54,7 +55,8 @@ def _partitions(data: dict) -> list[tuple[str, str, str]]:
         if "recovery" in gpt:
             rows.append(("Recovery", _bytes(gpt["recovery"]), "Recovery image"))
         for slot in slots:
-            rows += [(f"Root {slot}", _bytes(gpt["root"]), "Read-only root image"), (f"Verity {slot}", _bytes(gpt["verity"]), "Root hash tree")]
+            rows += [(f"Root {slot}", _bytes(gpt["root"]), "Read-only root image"),
+                     (f"Verity {slot}", _bytes(gpt["verity"]), "Root hash tree")]
         rows.append(("Data", _bytes(gpt["data"]), "Persistent data (minimum)"))
     elif kind == "android-partitions":
         parts = storage.get("partitions", {})
@@ -146,8 +148,151 @@ def _page(codename: str, data: dict, packages: dict | None) -> str:
                 for key, value in validated.items()]
         lines += ["", "## Validation", "", _table(("Check", "Validated on hardware"), rows)]
 
-    lines += ["", "## Build", "", f"Run `scripts/build {codename}`. Build outputs land in `out/{codename}/image/`.", ""]
+    lines += ["", "## Build", ""]
+    if data.get("status") == "template":
+        lines.append("This manifest is a template and is not a build target. Fill and check it with "
+                     f"`scripts/charon plan {codename}` before building.")
+    else:
+        lines.append(f"Check `scripts/charon plan {codename}`, then run `scripts/build {codename}`. "
+                     f"Build outputs land in `out/{codename}/image/`.")
+    lines.append("")
     return "\n".join(lines)
+
+
+def _notes(text: str) -> str:
+    """Nest hand-authored notes under a generated heading without altering fenced examples."""
+    result = []
+    fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fence = not fence
+        if not fence:
+            match = re.match(r"^(#{1,5}) (.*)$", line)
+            if match:
+                if len(match[1]) == 1:
+                    continue  # NOTES.md may have its own title; the generated page has one already.
+                if len(match[1]) == 2:
+                    line = "#" + line
+        result.append(line)
+    return "\n".join(result).strip()
+
+
+def _sources(data: dict) -> str:
+    rows = []
+    for name, source in data.get("sources", {}).items():
+        if isinstance(source, dict):
+            url = source.get("url", "")
+            ref = source.get("ref", "")
+            commit = source.get("commit", "")
+            location = f"[{name}]({url})" if isinstance(url, str) and url.startswith(("https://", "http://")) else name
+            rows.append((location, f"`{ref}`" if ref else "—", f"`{commit}`" if commit else "—"))
+        else:
+            rows.append((name, str(source), "—"))
+    return _table(("Component", "Ref", "Commit"), rows) if rows else "No source pins recorded in the manifest."
+
+
+def _port_page(codename: str, data: dict, packages: dict | None, notes: str = "") -> str:
+    """A source-backed status page; never promote a planned manifest into a working port."""
+    name, status = data.get("name", codename), data.get("status", "unknown")
+    lines = [f"# {name} port", "", f"Device: `{codename}`. Manifest status: **{status}**.", ""]
+    if status == "template":
+        lines.append("**Build availability:** blocked. This manifest is an unverified template; no image or deployment is ready.")
+    elif status == "planned":
+        lines.append("**Build availability:** planned. The manifest must pass `charon plan` and the image must boot on hardware before this page can claim support.")
+    elif status == "boots":
+        lines.append("**Build availability:** boots on hardware according to the manifest; remaining validation checks are below.")
+    elif status == "target":
+        lines.append("**Build availability:** target according to the manifest's hardware validation checks.")
+    else:
+        lines.append("**Build availability:** unknown; inspect the manifest before building.")
+
+    lines += ["", "## Current status", ""]
+    rows = []
+    for label, section, key in (("Architecture", data, "arch"), ("Software variant", data.get("software", {}), "variant"),
+                                ("Boot method", data.get("boot", {}), "method"), ("Initrd", data.get("boot", {}), "initrd"),
+                                ("Layout", data.get("layout", {}), "kind"), ("Slot mode", data.get("layout", {}), "mode"),
+                                ("Delivery", data.get("delivery", {}), "method"), ("Kernel package", data.get("kernel", {}), "package")):
+        value = section.get(key)
+        rows.append((label, f"`{value}`" if value not in (None, "") else "not set"))
+    lines.append(_table(("Field", "Manifest value"), rows))
+    device_packages = []
+    if packages:
+        for group in packages.get("group", []):
+            device_packages.extend((name, "planned" if group.get("planned") else "selected")
+                                   for name in group.get("packages", []))
+        device_packages.extend((item.get("name", "—"), "planned" if item.get("planned") else "selected")
+                               for item in packages.get("package", []))
+    lines += ["", "## Device packages", ""]
+    lines.append(_table(("Package", "Manifest state"), device_packages) if device_packages
+                 else "No device-specific packages are selected yet.")
+
+    checks = data.get("validated", {})
+    lines += ["", "## Hardware validation", ""]
+    if checks:
+        lines.append(_table(("Check", "Status"), [(key.replace("_", " ").capitalize(),
+                    "passed" if value is True else "not validated") for key, value in checks.items()]))
+    else:
+        lines.append("No hardware validation checks recorded.")
+    lines += ["", "An A/B layout is considered recovered only after the failed-boot and interrupted-update checks pass on this device."]
+
+    lines += ["", "## Source revisions", "", _sources(data)]
+    lines += ["", "## Build", ""]
+    if status == "template":
+        lines += ["The build is blocked until the manifest is completed from hardware evidence and its components are verified.", "",
+                  f"`scripts/charon plan {codename}` currently fails intentionally, and `scripts/build {codename}` is unavailable."]
+    else:
+        lines += [f"Inspect the plan with `scripts/charon plan {codename}`. If it passes, run "
+                  f"`scripts/build {codename} --dry-run`, then `scripts/build {codename}`.",
+                  f"The image output directory is `out/{codename}/image/`. These commands describe the build path; the validation table records what has actually run on hardware."]
+
+    lines += ["", "## Deployment and updates", ""]
+    delivery = data.get("delivery", {}).get("method", "")
+    if status == "template":
+        lines.append("No deployment procedure is available while the manifest is a template. Do not flash generated artifacts from it.")
+    elif delivery == "disk-image":
+        lines.append(f"After building, `scripts/charon deliver {codename}` identifies the disk image and prints its installation path. "
+                     "Check the target disk and hardware boot firmware before writing it.")
+    elif delivery == "fastboot-bundle":
+        lines.append(f"After building, `scripts/charon bundle {codename}` prepares flash files and instructions. "
+                     "Review the generated instructions and device partition layout before flashing.")
+    else:
+        lines.append("A deployment provider has not been recorded.")
+    mode = data.get("layout", {}).get("mode", "")
+    if mode == "ab":
+        lines.append("The manifest requests A/B root slots. OTA, boot selection and fallback remain unverified until the validation checks above pass.")
+    elif mode:
+        lines.append(f"The manifest requests `{mode}` root mode; inspect its update support before publishing an update feed.")
+
+    if notes.strip():
+        lines += ["", "## Investigation notes", "", _notes(notes)]
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def render_ports(root: Path) -> dict[str, str]:
+    """Return docs/ports pages from manifests and optional devices/DEVICE/NOTES.md."""
+    pages = {}
+    for manifest in sorted((root / "devices").glob("*/device.toml")):
+        if manifest.parent.name.startswith("_"):
+            continue
+        codename = manifest.parent.name
+        package_file = manifest.parent / "packages.toml"
+        notes_file = manifest.parent / "NOTES.md"
+        pages[f"docs/ports/{codename}.md"] = _port_page(
+            codename, _read(manifest), _read(package_file) if package_file.is_file() else None,
+            notes_file.read_text() if notes_file.is_file() else "")
+    return pages
+
+
+def write_ports(root: Path) -> list[Path]:
+    """Refresh generated Markdown before the wiki converter discovers its pages."""
+    written = []
+    for relative, content in render_ports(root).items():
+        destination = root / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if not destination.is_file() or destination.read_text() != content:
+            destination.write_text(content)
+        written.append(destination)
+    return written
 
 
 def render_devices(root: Path) -> dict[str, str]:

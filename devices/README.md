@@ -1,6 +1,6 @@
 # Device manifests
 
-One directory per device, `devices/<codename>/`, holding a `device.toml` that describes the hardware and the layout we put on it. It is the mkosi tree's counterpart of a device tree: a reviewable file that selects inputs and states constraints, so a build never guesses them. No device is a build target yet, and this directory holds only the template.
+One directory per device, `devices/<codename>/`, holding a `device.toml` that describes the hardware and the layout we put on it. It is the mkosi tree's counterpart of a device tree: a reviewable file that selects inputs and states constraints, so a build never guesses them. The PC and Redmi 5 have planned manifests; the Mecha Comet Rev3 remains a non-buildable template until its kernel, boot chain, disk geometry and update fallback are implemented and tested.
 
 ```
 devices/_template/device.toml        every field, with what it means; copy it to start a device

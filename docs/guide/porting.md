@@ -4,9 +4,9 @@ How to bring a new machine, a new family of chips, or a new architecture to the 
 description plus a kernel: the build, the update system and the management tools are shared. This page tells you what to gather, what to
 write, in what order, and how to show that it works.
 
-**Honest scope.** Two devices exist. The generic x86-64 PC builds and boots in QEMU; the Redmi 5 phone boots our kernel and reaches the
-first-run setup screen with touch and audio unresolved. Neither has passed a hardware test (`[validated]` is all false for the PC), so no
-port is "supported" yet. A port is finished when its `[validated]` checks are true, not when it builds.
+**Honest scope.** Three device manifests exist. The generic x86-64 PC builds and boots in QEMU; the Redmi 5 phone boots our kernel and reaches the
+first-run setup screen with touch and audio unresolved. The Mecha Comet Rev3 is a non-buildable template. No port has completed every
+hardware validation check, so no port is "supported" yet. A port is finished when its `[validated]` checks are true, not when it builds.
 
 ## What kind of port is it?
 
@@ -66,6 +66,12 @@ This copies `devices/_template/` to `devices/<codename>/`, filling in only the i
 placeholder and the device stays `status = "template"`; `scripts/charon plan` refuses it until it is filled in. For `layout.kind =
 "gpt-repart"` also add the five sizes under `[storage.gpt]`, as in `devices/pc-x86-64/device.toml`.
 
+### Port status page
+
+Run `scripts/charon wiki` to refresh `docs/ports/<codename>.md` from the device manifest. `scripts/build-wiki` also refreshes these pages before building the HTML wiki, where each port has its own entry under **Device ports**. The page reports manifest status, hardware validation, source revisions, build availability and the delivery path. A template is shown as blocked; the page never treats a proposed A/B layout as tested recovery.
+
+Edit `devices/<codename>/device.toml` for status, source pins and build settings. Put investigation, test logs and device-specific instructions in `devices/<codename>/NOTES.md` (optional; use `###` headings within it). The generated `docs/ports/` page is an output, so do not edit it directly.
+
 ### 3. Fill in `device.toml`
 
 Every field is in the [`device.toml` reference](../device-reference.md). The decisions that matter, by kind:
@@ -92,7 +98,7 @@ The kernel is an RPM in the `packages` repository, never an APK or a file in thi
 | `mainline` | a community mainline tree exists for the SoC | an RPM spec pinned to one commit (`%global commit`), built with clang for the target |
 | `pmos` or `vendor` | only a patched or vendor kernel boots it | the same, with the patches carried in the spec; licence-checked and pinned |
 
-The Redmi 5's `packages/kernel-msm8953/kernel-msm8953.spec` is the model: pinned commit, `%global cross 1` so `build-rpms` cross-builds
+The Redmi 5's `packages/recipes/kernel/kernel-msm8953/kernel-msm8953.spec` is the model: pinned commit, `%global cross 1` so `build-rpms` cross-builds
 it on the host with `make LLVM=1` instead of under emulation, the postmarketOS configuration for the SoC, and a check that the module
 directory matches `make kernelrelease`. Build it with `scripts/build-rpms --device <codename> kernel-<name>`.
 

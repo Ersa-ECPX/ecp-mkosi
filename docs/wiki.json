@@ -49,6 +49,11 @@
       ]
     },
     {
+      "title": "Device ports",
+      "blurb": "Current state, source revisions, build path and hardware checks for each device.",
+      "pages": []
+    },
+    {
       "title": "Reference",
       "blurb": "The build driver and the device manifest.",
       "pages": [

@@ -30,7 +30,7 @@ A provider is registered with `@registry.provides(kind, name)`. `Device.provider
 | `charon test --list` | List available suites by device. |
 | `charon test DEVICE [SUITE]` | List that device's suites, or run the named QEMU script. Some scripts require their own inputs and report their usage if omitted. |
 | `charon payload [--device D] VERSION [--field F]` | Print a device's release file names (archive, feed, installer, and the root-profile files they are made from). Used by the release scripts. |
-| `charon wiki` | Render device wiki pages. |
+| `charon wiki` | Render device pages and `docs/ports/<codename>.md` status pages from manifests and optional `NOTES.md`. |
 
 How a device, its layers, its disk model and its output tree fit together is in [device-model.md](device-model.md). Package lists load in common, architecture, boot method, TPM, platform, variant, and device order. A duplicate installed package fails. Planned packages stay in comments. `build` uses the rendered files in `out/<device>/config/` through explicit mkosi `--include` arguments; the sandbox path and repart directory references resolve in that tree. Repart definitions are generated from `[[storage.gpt.<layout>]]` in `device.toml` (charon/gpt.py); a device may still ship hand-written `mkosi.repart.*/` for a layout kind that does not generate them.
 
