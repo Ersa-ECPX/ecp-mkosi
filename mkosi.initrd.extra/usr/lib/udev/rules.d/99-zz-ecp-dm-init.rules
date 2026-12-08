@@ -1,0 +1,5 @@
+# dm-init creates the verity mapping before userspace and emits no libdevmapper
+# cookie. The generic DM rule can leave SYSTEMD_READY=0 after udev coldplug.
+# This mapping is already live by the time the initrd starts; allow systemd to
+# satisfy the root device job. Match the kernel's DM name, not an unstable minor.
+SUBSYSTEM=="block", KERNEL=="dm-*", ATTR{dm/name}=="root", ENV{SYSTEMD_READY}="1"
