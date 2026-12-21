@@ -11,12 +11,14 @@
 # The guest reaches the host at 10.0.2.2.
 #
 # What the virtual machine is: q35, the host CPU under KVM (emulated "max" without it), a TPM 2.0 (swtpm, CRB interface, SHA-256 and
-# SHA-384 banks), UEFI firmware, virtio for disk, network, random numbers, memory balloon and sound, a GL-accelerated virtio GPU, xHCI USB.
+# SHA-384 banks), UEFI firmware with Secure Boot, virtio for disk, network, random numbers, memory balloon and sound, a GL-accelerated virtio GPU, xHCI USB.
 #
 # Environment (all optional):
 #   QEMU_TRY_MEM=8192        memory in MiB            QEMU_TRY_SMP=N         processors (default: the host's, at most 8)
 #   QEMU_TRY_TPM=0           no TPM                   QEMU_TRY_GL=0          no GPU acceleration
-#   QEMU_TRY_SECUREBOOT=1    Secure Boot firmware (systemd-boot enrols our key on the first start; the variables file must be new: reset)
+#   QEMU_TRY_SECUREBOOT=0    firmware without Secure Boot. With it (the default) the firmware starts in Setup Mode and systemd-boot enrols the
+#                            certificate the image was built with (tools/keys/security-dir: the test keys, or ECP_SECURITY_DIR) on the first
+#                            start; the variables file must be new for that (reset). An image signed with another key is then refused.
 #   QEMU_TRY_AUDIO=none      no sound (default: PipeWire when the host runs it)
 #   QEMU_TRY_DISPLAY=none    no window; the serial console is on this terminal (for a quick check over ssh)
 set -eu
@@ -25,8 +27,10 @@ dir="$here/out/qemu/qemu-try"
 firmware=/usr/share/edk2/x64
 vars_template="$firmware/OVMF_VARS.4m.fd"
 code="$firmware/OVMF_CODE.4m.fd"
-machine="q35"
-if [ "${QEMU_TRY_SECUREBOOT:-0}" = 1 ]; then code="$firmware/OVMF_CODE.secboot.4m.fd"; machine="q35,smm=on"; fi
+machine="q35"; secure=""
+if [ "${QEMU_TRY_SECUREBOOT:-1}" != 0 ]; then
+  code="$firmware/OVMF_CODE.secboot.4m.fd"; machine="q35,smm=on"; secure="-global driver=cfi.pflash01,property=secure,value=on"
+fi
 
 accel=""; cpu=max
 if [ -w /dev/kvm ]; then accel=",accel=kvm"; cpu=host; fi
@@ -62,13 +66,14 @@ audio_args() {
 
 run() {
   tpm="$(tpm_args)"; audio="$(audio_args)"
+  [ -z "$secure" ] || echo "Secure Boot: on; the $("$here/tools/keys/security-dir" --kind) key in $("$here/tools/keys/security-dir") enrols on the first start" >&2
   gpu="-device virtio-vga"; display="-display gtk"
   if [ "${QEMU_TRY_GL:-1}" != 0 ] && [ -e /dev/dri/renderD128 ]; then gpu="-device virtio-vga-gl"; display="-display gtk,gl=on"; fi
   if [ "${QEMU_TRY_DISPLAY:-}" = none ]; then gpu="-device virtio-vga"; display="-display none -serial mon:stdio"; fi
   # shellcheck disable=SC2086   # the helpers print whole option lists
   exec qemu-system-x86_64 -machine "$machine$accel" -cpu "$cpu" -m "${QEMU_TRY_MEM:-8192}" -smp "$smp" \
     -drive if=pflash,format=raw,readonly=on,file="$code" -drive if=pflash,format=raw,file="$dir/vars.fd" \
-    $tpm "$@" \
+    $secure $tpm "$@" \
     -nic user,model=virtio-net-pci -device virtio-rng-pci -device virtio-balloon-pci,free-page-reporting=on \
     $audio $gpu $display -device qemu-xhci -device usb-tablet
 }
@@ -88,5 +93,5 @@ case "${1:-}" in
     rm -rf "$dir/disk.raw" "$dir/vars.fd" "$dir/tpm" "$dir/tpm.sock"
     fresh
     echo "erased the disk, the TPM and the firmware variables in $dir" ;;
-  *) sed -n '2,23p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,/^set -eu/{/^set -eu/!p;}' "$0" >&2; exit 2 ;;
 esac

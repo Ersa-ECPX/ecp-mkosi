@@ -91,7 +91,7 @@ tests/integration/qemu/qemu-try boot         # boot the installed disk
 tests/integration/qemu/qemu-try reset        # erase the disk, the TPM and the firmware variables
 ```
 
-The virtual machine has a TPM 2.0 (swtpm) that is kept between `install` and `boot`, so an encrypted data volume the installer seals to it opens on the next start. It also has the host CPU under KVM, GL graphics and PipeWire sound; `QEMU_TRY_SECUREBOOT=1`, `QEMU_TRY_TPM=0`, `QEMU_TRY_GL=0`, `QEMU_TRY_MEM`, `QEMU_TRY_SMP` and `QEMU_TRY_AUDIO=none` change that (see the script's header). Tested: QEMU starts with the TPM device and the host CPU. Not tested with an image in the window: the guest's view of the TPM, GL graphics, sound and Secure Boot.
+The virtual machine has a TPM 2.0 (swtpm) that is kept between `install` and `boot`, so an encrypted data volume the installer seals to it opens on the next start. It also has Secure Boot (the firmware starts in Setup Mode and systemd-boot enrols the key the image was built with), the host CPU under KVM, GL graphics and PipeWire sound; `QEMU_TRY_SECUREBOOT=0`, `QEMU_TRY_TPM=0`, `QEMU_TRY_GL=0`, `QEMU_TRY_MEM`, `QEMU_TRY_SMP` and `QEMU_TRY_AUDIO=none` change that (see the script's header). Tested: QEMU starts with the TPM device and the host CPU. Not tested with an image in the window: the guest's view of the TPM, GL graphics, sound and Secure Boot.
 
 The guest reaches the host at `10.0.2.2`; `tools/dev/serve-update` serves an update to it ([OTA test](../ota-test.md)). The raw disk image
 (`out/<device>/image/ecp_<version>.raw`) boots directly in QEMU; `tools/dev/install-raw --erase IMAGE /dev/DISK` writes one to a real disk,

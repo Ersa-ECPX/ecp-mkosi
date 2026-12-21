@@ -45,9 +45,41 @@ sudo foundation deploy install /dev/sdb --preseed office.conf --yes  # install w
 
 A preseed file is `key=value` lines (`#` for comments): any setting of the configuration schema (`foundation config list`: `ota.url`, `ota.auto_update`, `apps.default_apps`, ...) plus `deploy.language`, `deploy.timezone` and `deploy.hostname`. Settings are written to `/etc/foundation/foundation.conf.d/50-preseed.conf`; the others become `/etc/locale.conf`, `/etc/localtime` and `/etc/hostname`. The whole file is checked before anything is erased and all errors are reported together. `--language` and `--timezone` win over the file. Daemon methods: `Deploy.DeployPreseeded` and `CheckPreseed`. Put nothing secret in it: it is copied as is.
 
+Example, `office.conf` (checked with the parser of `foundation deploy check-preseed`; it is accepted and writes the settings below):
+
+```
+# an unattended install for the office laptops
+deploy.language=en_GB.UTF-8
+deploy.timezone=Europe/London
+deploy.hostname=office-laptop
+
+# updates: follow the beta ring and install them on their own
+ota.ring=beta
+ota.auto_check=true
+ota.auto_update=true
+
+# apps installed for every user
+apps.default_apps=io.github.kolunmi.Bazaar
+
+# sign-in and device registration with Ersa ID
+identity.enabled=true
+devices.enabled=true
+devices.sync_hostname=true
+
+# installer only, not written to the installed system: no time zone service
+installer.timezone_url=
+```
+
+A typo is reported before anything is erased: `ota.rign=beta` gives `unknown setting: ota.rign`, and `deploy.hostname=Bad_Name` gives `not a host name`. Do not put passwords or Wi-Fi keys in it: the file is copied to the installed system as it is.
+
 `installer.timezone_url` is a setting of the installer program only (never written to the installed system). The installer asks that `https://` service for the time zone of the network address and preselects it (default `https://ipapi.co/timezone/`; empty turns it off). It reads `/etc/foundation/installer.preseed`, else `/usr/share/ersa/installer.preseed` on the medium.
 
-Not built: finding the file by itself (labelled USB partition or `ecp.preseed=` kernel argument), creating the first user, network and Wi-Fi settings, enrolling in management.
+Not built: finding the file by itself (labelled USB partition or `ecp.preseed=` kernel argument), enrolling in management.
+
+**Planned: the first user, the network and an Ersa first-run setup.**
+- Interactive installs keep GNOME Initial Setup, which already has the account, Wi-Fi, time zone and privacy pages.
+- Unattended installs need a separate channel for secrets, since a preseed file is copied as it is: a systemd credential for a hashed password and a root-only NetworkManager keyfile for Wi-Fi.
+- An Ersa first-run setup (a small client of `foundationd`) is for the steps GNOME's cannot take: Ersa ID sign-in, device enrolment, update ring and the recovery key. It comes after the account flow works end to end.
 
 ## Limits
 
