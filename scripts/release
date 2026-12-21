@@ -5,7 +5,7 @@
 #   scripts/release 0.1.1 --draft        # create the release as a draft (review it on GitHub, then publish)
 #   scripts/release 0.1.1 --no-build     # reuse the images already built in out/<device>/ (out/<device>/image/ and out/<device>/root/); the update archive is packed again
 #   scripts/release 0.1.1 --device DEVICE  # the device to release (default: the only disk-image device; file names come from it)
-#   scripts/release 0.1.1 --sign         # sign the update with the GPG key in $ECP_SIGN_KEY (scripts/make-image-signing-key)
+#   scripts/release 0.1.1 --sign         # also sign SHA256SUMS with the GPG key in $ECP_SIGN_KEY
 #
 # What it makes (everything lands in dist/release/<version>/ and is uploaded):
 #   ecp-installer_<v>-<device>.raw.zst[.partNN]   the installer medium (write it to a USB drive or boot it in QEMU)
@@ -16,10 +16,11 @@
 #   cat ecp-installer_<v>-<device>.raw.zst.part* | zstd -d > ecp-installer_<v>.raw
 #
 # It needs mkosi (see scripts/build), zstd and an authenticated `gh`. The sources it compiles are cloned by
-# scripts/prepare-build (via scripts/fetch-sources). The update is signed only with --sign; without it, install
-# needs --unsigned. The release is marked as a pre-release.
+# Charon preparation fetches missing source checkouts. The update archive is signed by default using the selected image-update
+# key; --sign also signs SHA256SUMS. The release is marked as a pre-release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+log() { printf '[release] %s\n' "$*" >&2; }
 
 version="${1:-}"; shift || true
 [[ "$version" =~ ^[0-9]+(\.[0-9]+)*([.+-][A-Za-z0-9.]+)?$ ]] || { echo "usage: scripts/release VERSION [--draft] [--no-build]" >&2; exit 2; }
@@ -35,8 +36,9 @@ for arg in "$@"; do
 done
 names() { scripts/charon payload "$version" "${device[@]}" --field "$1"; }
 target="$(names device)"; archive_name="$(names archive)"; installer_name="$(names installer)"
+log "Preparing $target version $version"
 for tool in zstd gh git; do command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 1; }; done
-if [[ "$(scripts/security-dir --kind)" == test ]]; then
+if [[ "$(tools/keys/security-dir --kind)" == test ]]; then
   echo "the signing keys are the public TEST keys (build/security/testkeys); a release must use your own." >&2
   echo "  ECP_SECURITY_DIR=/path/to/keys scripts/release ...    or    ln -s /path/to/keys build/security/release" >&2
   exit 1
@@ -49,12 +51,17 @@ if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then echo "the release $ta
 if (( build )); then
   export ECP_REQUIRE_SB_KEY=1          # a release is signed with the real Secure Boot key, never a development one
   # The root image first: its build downloads selinux-policy-targeted into mkosi's cache, and the installer's
-  # sysext (scripts/build-installer-sysext) takes the SELinux file labels from that package.
+  # sysext (tools/build/build-installer-sysext) takes the SELinux file labels from that package.
+  log "Building the update payload"
   scripts/build "$target" --profile root --image-version "$version"
+  log "Building the installer medium"
   scripts/build "$target" --profile installer --image-version "$version"
+else
+  log "Using existing images (--no-build)"
 fi
 # always (re)pack the update from out/<device>/root: --sign must apply even when the images were built earlier (--no-build)
-scripts/make-update-archive "$version" --device "$target" "${sign[@]}" >/dev/null
+log "Packing the update archive"
+tools/release/make-update-archive "$version" --device "$target" "${sign[@]}" >/dev/null
 
 out="dist/release/$version"
 rm -rf "$out"; mkdir -p "$out"
@@ -62,7 +69,7 @@ installer="$(names image_dir)/ecp-installer_${version}.raw"
 update="dist/update/$archive_name"
 for f in "$installer" "$update"; do [[ -f "$f" ]] || { echo "missing $f" >&2; exit 1; }; done
 
-echo "compressing the installer image ..." >&2
+log "Compressing the installer image"
 zstd -T0 -10 -q -f -o "$out/$installer_name" "$installer"
 cp --reflink=auto "$update" "$out/"
 # Files are split into parts of at most ECP_RELEASE_PART_MB (default 1900: GitHub allows 2 GiB per file; a smaller value makes each
@@ -94,7 +101,7 @@ if (( ${#sign[@]} )); then
 fi
 ls -la "$out" >&2
 
-if (( ${#sign[@]} )); then how=" (signed: the system checks the signature)"; else how=" (not signed: add --unsigned)"; fi
+how=" (signed: the system checks the signature)"
 notes="Early preview of the Ersa Compute Platform ${version}. Tested in virtual machines only (QEMU/KVM, UEFI); real hardware is untested.
 
 - ${installer_name}: the installer medium (boot it in a VM, or write it to a USB drive).
@@ -103,9 +110,11 @@ notes="Early preview of the Ersa Compute Platform ${version}. Tested in virtual 
 Check downloads against SHA256SUMS (the merged file has a line there too: \`sha256sum -c SHA256SUMS --ignore-missing\`)${sign[@]:+, and SHA256SUMS against its signature SHA256SUMS.asc: \`gpg --verify SHA256SUMS.asc SHA256SUMS\`, with the Ersa image update key (fingerprint 3E08941D813471EA2EA509A2245AECF0314C00D5)}."
 # The release is created empty and the files are uploaded one by one, each retried: a 1.7 GB request on a slow connection can be
 # closed by GitHub for inactivity ("HTTP 408"), and one failed file must not lose the others.
+log "Creating GitHub release $tag"
 gh release create "$tag" -R "$repo" --target main --prerelease "${draft[@]}" \
   --title "Ersa Compute Platform ${version} (early preview)" --notes "$notes"
 for f in "$out"/*; do
+  log "Uploading $(basename "$f")"
   for attempt in 1 2 3 4 5 6; do
     if gh release upload "$tag" "$f" -R "$repo" --clobber; then continue 2; fi
     echo "uploading $(basename "$f") failed (attempt $attempt of 6); trying again" >&2

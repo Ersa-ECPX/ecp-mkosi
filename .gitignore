@@ -28,6 +28,7 @@ __pycache__/
 /secure-boot*
 /build/security/release
 /mkosi.extra/etc/foundation/keys/ersa-image-test.asc
+/mkosi.extra/usr/share/foundation/keys/ersa-image-selected.asc
 /_site/
 flash/
 # Charon renders device configuration here.

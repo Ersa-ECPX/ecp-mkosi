@@ -9,7 +9,7 @@ class Tumbleweed:
 
 @registry.provides("source", "ecp")
 class Ecp:
-    note = "Compiled by scripts/build-rpms from Ersa-ECPX/packages"
+    note = "Compiled by tools/build/build-rpms from Ersa-ECPX/packages"
 
 
 @registry.provides("source", "local")

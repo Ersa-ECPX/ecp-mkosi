@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Point the build at the signing keys chosen by tools/keys/security-dir. Called by scripts/build before mkosi runs.
+#   - secure-boot/ in the repository becomes a link to <security dir>/secure-boot (mkosi.conf reads it from there)
+#   - the selected update key's public half is staged in mkosi.extra/usr/share/foundation/keys/
+#     so an image always trusts archives signed with its own build key; the private half never enters the image.
+# ECP_REQUIRE_SB_KEY=1 (scripts/release) refuses the test keys.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+dir="$(tools/keys/security-dir)"
+kind="$(tools/keys/security-dir --kind)"
+if [[ "$kind" == test ]]; then
+  if [[ "${ECP_REQUIRE_SB_KEY:-}" == 1 ]]; then
+    echo "this build would use the public TEST keys (build/security/testkeys); a release needs your own: set ECP_SECURITY_DIR=/path/to/keys or" >&2
+    echo "  ln -s /path/to/keys build/security/release        (see build/security/README.md)" >&2
+    exit 1
+  fi
+  echo "signing keys: TEST keys ($dir): images and updates made now are for testing only" >&2
+else
+  echo "signing keys: $dir" >&2
+fi
+for need in secure-boot/ersa-secure-boot.key secure-boot/ersa-secure-boot.crt; do
+  [[ -f "$dir/$need" ]] || { echo "$dir/$need is missing (tools/keys/make-secure-boot-key $dir/secure-boot)" >&2; exit 1; }
+done
+public=("$dir"/image-update/ersa-image-*.asc)
+[[ -f "${public[0]}" ]] || { echo "$dir/image-update has no public update signing key" >&2; exit 1; }
+if [[ ! -d "$dir/image-update/gnupg" && ! -f "$dir/image-update/secret-key.asc" ]]; then
+  echo "$dir/image-update has no private update signing key; refusing an unsigned build" >&2
+  exit 1
+fi
+if [[ -e secure-boot && ! -L secure-boot ]]; then
+  echo "secure-boot/ is a real directory; move it to build/security/release/secure-boot (or remove it) so the build can link it" >&2
+  exit 1
+fi
+if [[ -L secure-boot && "$(readlink secure-boot)" != "$dir/secure-boot" ]]; then
+  echo "secure-boot/ pointed to $(readlink secure-boot); it now points to $dir/secure-boot (the keys there are not touched)" >&2
+fi
+ln -sfn "$dir/secure-boot" secure-boot
+trust=mkosi.extra/usr/share/foundation/keys/ersa-image-selected.asc
+mkdir -p "$(dirname "$trust")"
+cp "${public[0]}" "$trust"
+# Remove an old generated test key from builds made before the selected-key path existed.
+rm -f mkosi.extra/etc/foundation/keys/ersa-image-test.asc

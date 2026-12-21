@@ -8,7 +8,7 @@ def suite(name, script, device_arg=False):
     @registry.provides("test", name)
     class QemuSuite:
         def run(self, dev, extra=()):
-            args = [str(dev.root / "scripts" / script)]
+            args = [str(dev.root / "tests" / "integration" / "qemu" / script)]
             if device_arg:
                 args.append(dev.codename)
             args.extend(extra)

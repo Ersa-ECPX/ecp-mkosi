@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Make an update archive that `foundation update install` reads, from the output of the `root` profile.
+
+    scripts/build x86-64 --profile root
+    tools/release/make-update-archive 0.2.0 --device pc-x86-64   # signed with the selected update key
+    ECP_SIGN_KEY=<key id> tools/release/make-update-archive 0.2.0 --device pc-x86-64 # use your own GPG key
+
+Reads  out/<device>/root/ecp_<version>.root-x86-64.raw[.zst]         (the root filesystem, EROFS)
+       out/<device>/root/ecp_<version>.root-x86-64-verity.raw[.zst]  (its dm-verity hash tree: mkosi's own name for it)
+       out/<device>/root/ecp_<version>.efi                           (the unified kernel image)
+       out/<device>/root/ecp_<version>.roothash                      (the root hash; if absent it is read from the kernel image,
+                                                                      which carries it as roothash= on its command line)
+Writes dist/update/ecp_<version>-pc-x86-64.tar.zst holding exactly: manifest.json (first), manifest.json.sig (with
+signature), uki.efi, root.erofs, verity.img (the small kernel image comes first so the installer can read it before the images). The manifest names the root hash and the size and SHA-256 of the three files. The manifest is what is signed and names the size and SHA-256 of the two big files.
+By default it signs with the keys of tools/keys/security-dir: the public TEST keys in build/security/testkeys, or your own when
+ECP_SECURITY_DIR is set or build/security/release exists (build/security/README.md). A system trusts a key only if its public half
+is installed as /usr/share/foundation/keys/ersa-image-*.asc or /etc/foundation/keys/ersa-image-*.asc: scripts/build
+stages the selected public key in the image.
+
+There is no feed file: publish the archive to the Ersa updater (ersa-updater-api, `bun run publish-release --archive ...`), which
+registers it and serves the feed.
+"""
+
+import argparse
+import atexit
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+
+
+def payload(version, device):
+    """The device's release file names (scripts/charon payload): architecture and names are the device's, not this script's."""
+    command = [os.path.join(ROOT, "scripts", "charon"), "payload", version] + (["--device", device] if device else [])
+    out = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+    return dict(line.split("=", 1) for line in out.splitlines())
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def find(directory, stem):
+    """`stem` as mkosi wrote it: compressed (.zst) or not."""
+    for name in (stem + ".zst", stem):
+        path = os.path.join(directory, name)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def unpack(path, handle):
+    """Write the contents of `path` (zstd-compressed or plain) to the open file `handle`."""
+    if path.endswith(".zst"):
+        subprocess.run(["zstd", "-dc", "--", path], stdout=handle, check=True)
+    else:
+        with open(path, "rb") as source:
+            while chunk := source.read(1 << 20):
+                handle.write(chunk)
+
+
+def read_roothash(roothash_file, uki):
+    """The root hash from mkosi's .roothash file, checked against (or, if there is no file, taken from) the kernel image."""
+    sys.path.insert(0, os.path.join(ROOT, "foundation"))
+    from foundationd.backends import verity
+    named = verity.roothash_of(verity.cmdline_of_file(uki))
+    if os.path.isfile(roothash_file):
+        with open(roothash_file, encoding="ascii") as handle:
+            roothash = handle.read().strip().lower()
+        if named and named != roothash:
+            sys.exit(f"{roothash_file} says {roothash} but the kernel image names {named}; the build output is inconsistent")
+        return roothash
+    if not named:
+        sys.exit(f"no root hash: {roothash_file} is missing and the kernel image has no roothash= on its command line")
+    return named
+
+
+def security_dir():
+    here = os.path.dirname(os.path.abspath(__file__))
+    run = lambda *a: subprocess.run([os.path.join(ROOT, "tools", "keys", "security-dir"), *a], check=True, capture_output=True, text=True).stdout.strip()
+    return run(), run("--kind")
+
+
+def first_fingerprint(env):
+    out = subprocess.run(["gpg", "--batch", "--list-secret-keys", "--with-colons"], check=True, capture_output=True, text=True, env=env).stdout
+    for line in out.splitlines():
+        if line.startswith("fpr:"):
+            return line.split(":")[9]
+    sys.exit("no secret signing key was found")
+
+
+def signing_setup():
+    """How to sign: the key you name (ECP_SIGN_KEY, in your own GPG keyring, as before), else the update key of the security
+    directory (tools/keys/security-dir): a gnupg/ keyring with passphrase.txt, or secret-key.asc imported into a throwaway keyring."""
+    env = dict(os.environ)
+    if os.environ.get("ECP_SIGN_KEY"):
+        return {"key": os.environ["ECP_SIGN_KEY"], "env": env, "passphrase_file": os.environ.get("ECP_SIGN_PASSPHRASE_FILE", ""), "kind": "custom"}
+    directory, kind = security_dir()
+    keys = os.path.join(directory, "image-update")
+    passphrase = os.path.join(keys, "passphrase.txt")
+    passphrase = passphrase if os.path.isfile(passphrase) else ""
+    if os.path.isdir(os.path.join(keys, "gnupg")):
+        env["GNUPGHOME"] = os.path.join(keys, "gnupg")
+    elif os.path.isfile(os.path.join(keys, "secret-key.asc")):
+        home = tempfile.mkdtemp(prefix="ecp-gnupg.")
+        os.chmod(home, 0o700)
+        atexit.register(shutil.rmtree, home, True)
+        env["GNUPGHOME"] = home
+        command = ["gpg", "--batch", "--quiet", "--import"]
+        if passphrase:
+            command += ["--pinentry-mode", "loopback", "--passphrase-file", passphrase]
+        subprocess.run(command + [os.path.join(keys, "secret-key.asc")], check=True, env=env, stderr=subprocess.DEVNULL)
+    else:
+        sys.exit(f"no update signing key in {keys}; create one with tools/keys/make-image-signing-key")
+    return {"key": first_fingerprint(env), "env": env, "passphrase_file": passphrase, "kind": kind}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("version")
+    parser.add_argument("--device", help="device codename or architecture (default: the only disk-image device)")
+    parser.add_argument("--source", default=None, help="the root profile's output (default: the device's out/<device>/root)")
+    parser.add_argument("--output", default=os.path.join(ROOT, "dist", "update"))
+    parser.add_argument("--sign", action="store_true", help="sign manifest.json (the default; kept for older command lines)")
+    args = parser.parse_args()
+
+    names = payload(args.version, args.device)
+    args.source = args.source or os.path.join(ROOT, names["root_dir"])
+    uki = os.path.join(args.source, names["uki"])
+    root_zst = find(args.source, names["root"])
+    verity_zst = find(args.source, names["verity"])
+    for what, path in (("the root image", root_zst), ("the dm-verity hash tree", verity_zst), ("the kernel image", uki if os.path.isfile(uki) else None)):
+        if path is None:
+            sys.exit(f"missing {what} for {args.version} in {args.source}; build it with: scripts/build {names["device"]} --profile root --image-version {args.version}")
+    roothash_file = os.path.join(args.source, names["roothash"])
+    signer = signing_setup()
+    os.makedirs(args.output, exist_ok=True)
+    out = os.path.join(args.output, names["archive"])
+
+    with tempfile.TemporaryDirectory(dir=args.output, prefix="work.") as work:
+        erofs = os.path.join(work, "root.erofs")
+        with open(erofs, "wb") as handle:
+            unpack(root_zst, handle)
+        tree = os.path.join(work, "verity.img")
+        with open(tree, "wb") as handle:
+            unpack(verity_zst, handle)
+        roothash = read_roothash(roothash_file, uki)
+        manifest = {"format": 1, "name": "ecp", "version": args.version, "arch": names["rpm_arch"], "roothash": roothash,
+                    "root": {"file": "root.erofs", "sha256": digest(erofs), "size": os.path.getsize(erofs)},
+                    "verity": {"file": "verity.img", "sha256": digest(tree), "size": os.path.getsize(tree)},
+                    "uki": {"file": "uki.efi", "sha256": digest(uki), "size": os.path.getsize(uki)}}
+        manifest_path = os.path.join(work, "manifest.json")
+        with open(manifest_path, "w", encoding="utf-8") as handle:
+            json.dump(manifest, handle, indent=1)
+            handle.write("\n")
+        members = [("manifest.json", manifest_path)]
+        signature = manifest_path + ".sig"
+        command = ["gpg", "--batch", "--yes", "--armor", "--detach-sign", "-u", signer["key"], "-o", signature]
+        if signer["passphrase_file"]:
+            command += ["--pinentry-mode", "loopback", "--passphrase-file", signer["passphrase_file"]]
+        subprocess.run(command + [manifest_path], check=True, env=signer["env"])
+        members.append(("manifest.json.sig", signature))
+        members += [("uki.efi", uki), ("root.erofs", erofs), ("verity.img", tree)]
+        with open(out, "wb") as target:
+            compressor = subprocess.Popen(["zstd", "-T0", "-10", "-q"], stdin=subprocess.PIPE, stdout=target)
+            with tarfile.open(fileobj=compressor.stdin, mode="w|") as tar:
+                for name, path in members:
+                    info = tar.gettarinfo(path, arcname=name)
+                    info.uid = info.gid = 0
+                    info.uname = info.gname = ""
+                    info.mode = 0o644
+                    with open(path, "rb") as handle:
+                        tar.addfile(info, handle)
+            compressor.stdin.close()
+            if compressor.wait() != 0:
+                sys.exit("zstd failed")
+    print(out)
+    print("install it with: foundation update install " + os.path.relpath(out))
+    if signer["kind"] == "test":
+        print("signed with the public TEST key (build/security/testkeys): fine for a system built with the same keys, never for a release")
+
+
+if __name__ == "__main__":
+    main()

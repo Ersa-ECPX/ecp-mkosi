@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Stage the operating system for the installer medium: the update archive of the normal image, as
+# mkosi.installer.extra/usr/share/ersa/payload/<archive name>. The installer profile puts it in the
+# medium's root, and `foundation deploy` writes it to the target disk (docs/features/deploy.md). It is made from the
+# `root` profile's output, so build that first:
+#
+#   scripts/build x86-64 --profile root --image-version VERSION
+#   tools/release/stage-payload VERSION [DEVICE]  # scripts/build does this for the installer profile; the names come from the device (charon payload)
+#
+# The archive is signed with the selected update key by default. The medium's root is also protected by dm-verity.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+version="${1:?usage: tools/release/stage-payload VERSION}"
+device=(); [[ -z "${2:-}" ]] || device=(--device "$2")
+archive="$(scripts/charon payload "$version" "${device[@]}" --field archive)"
+tools/release/make-update-archive "$version" "${device[@]}" >/dev/null
+target=mkosi.installer.extra/usr/share/ersa/payload
+rm -rf "$target"
+mkdir -p "$target"
+cp --reflink=auto "dist/update/$archive" "$target/"
+echo "staged $target/$archive" >&2
