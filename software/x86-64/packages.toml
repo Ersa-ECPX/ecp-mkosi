@@ -22,10 +22,11 @@ packages = [
 [[group]]
 name = "laptop-platform"
 source = "tumbleweed"
-why = "Intel thermal management (thermald, x86 only), Thunderbolt and USB4 device authorization (bolt, which Settings and the journal expect on ThinkPads and similar laptops), and disk health tools for NVMe and SATA drives (nvme-cli, smartmontools)."
+why = "Intel thermal management (thermald, x86 only), Thunderbolt and USB4 device authorization (bolt, which Settings and the journal expect on ThinkPads and similar laptops), disk health tools for NVMe and SATA drives (nvme-cli, smartmontools), and dmidecode, which reads the firmware's machine, board and BIOS details (model, serial, memory slots) for diagnostics and support."
 packages = [
   "thermald",
   "bolt",
   "nvme-cli",
   "smartmontools",
+  "dmidecode",
 ]
