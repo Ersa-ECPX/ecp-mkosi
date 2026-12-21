@@ -20,6 +20,7 @@ A provider is registered with `@registry.provides(kind, name)`. `Device.provider
 | Command | Action |
 |---|---|
 | `charon providers` | List registered providers. |
+| `charon dependencies` | Clone missing source repositories listed in `ersa.dependencies`; leave existing checkouts alone. |
 | `charon render DEVICE\|all` | Render mkosi device settings, sandbox zypp settings and repart files under `out/<device>/config/`. |
 | `charon packages DEVICE` | Render layered package fragments under the same tree. |
 | `charon plan DEVICE [--json]` | Validate the manifest and plan the layout without writing a disk. |

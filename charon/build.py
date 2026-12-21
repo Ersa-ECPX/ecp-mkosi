@@ -9,9 +9,14 @@ import tomllib
 from pathlib import Path
 
 from .device import ROOT, Device, all_devices
+from .dependencies import ensure as ensure_dependencies
 from .packages import layers, render as package_files
 from .registry import CharonError
 from .render import render
+
+
+def progress(message):
+    print(f"[build] {message}", file=sys.stderr, flush=True)
 
 
 def resolve(target, root=ROOT, environ=None):
@@ -104,6 +109,15 @@ def profile_installer(args):
                for i, arg in enumerate(args))
 
 
+def profile_name(args):
+    for i, arg in enumerate(args):
+        if arg.startswith("--profile="):
+            return arg.partition("=")[2]
+        if arg in ("--profile", "-p") and i + 1 < len(args):
+            return args[i + 1]
+    return "image"
+
+
 def with_profile(args, profile):
     """`args` with the --profile replaced (or added)."""
     out, skip = [], False
@@ -131,8 +145,17 @@ def root_built(dev, args):
 
 def prepare(dev):
     root = dev.root
-    for name in ("fetch-sources", "build-branding", "build-splash-package", "build-foundation-package"):
-        subprocess.run([str(root / "scripts" / name)], cwd=root, check=True)
+    progress("Checking source repositories from ersa.dependencies")
+    ensure_dependencies(root, update=os.environ.get("ECP_UPDATE") == "1")
+    steps = (
+        ("build-branding", "Rendering branding"),
+        ("build-splash-package", "Building the boot splash RPM"),
+        ("build-foundation-package", "Building Foundation RPMs and running their package checks"),
+    )
+    for name, label in steps:
+        progress(label)
+        subprocess.run([str(root / "tools" / "build" / name)], cwd=root, check=True)
+    progress("Checking device RPMs")
     missing = []
     for rel in layers(dev):
         data = tomllib.loads((root / rel / "packages.toml").read_text())
@@ -142,7 +165,7 @@ def prepare(dev):
             name = item["name"]
             matches = list((root / "packages" / "recipes").glob(f"*/{name}/{name}.spec"))
             if len(matches) != 1:
-                raise CharonError(f"prepare-build: expected one recipe for {name}, found {len(matches)}")
+                raise CharonError(f"expected one recipe for {name}, found {len(matches)}")
             spec = matches[0]
             parsed = subprocess.run(["rpmspec", "-P", str(spec)], capture_output=True, text=True, check=True).stdout
             arch = next((line.split()[1] for line in parsed.splitlines() if line.startswith("ExclusiveArch:")), dev.get("build.rpm_arch", str))
@@ -151,7 +174,10 @@ def prepare(dev):
             if not (root / "mkosi.packages.d" / dev.codename / rpm).is_file():
                 missing.append(name)
     if missing:
-        subprocess.run([str(root / "scripts/build-rpms"), "--device", dev.codename, *missing], cwd=root, check=True)
+        progress(f"Building {len(missing)} device RPM(s): {', '.join(missing)}")
+        subprocess.run([str(root / "tools/build/build-rpms"), "--device", dev.codename, *missing], cwd=root, check=True)
+    else:
+        progress("Device RPMs are already available")
 
 
 def build(target, args, dry_run=False):
@@ -166,11 +192,20 @@ def build(target, args, dry_run=False):
             print(base / rel)
         print(shlex.join(cmd))
         return
+    # A planned device may have no signed boot path yet. Do not silently build an
+    # unsigned OS image when the selected boot provider cannot sign its output.
+    if "SecureBoot=yes" not in dev.provider("boot").settings(dev).validation:
+        raise CharonError(f"{dev.codename} has no signed boot-image path; enable and validate signing in its boot provider before building")
+    if any(arg == "--secure-boot" or arg.startswith("--secure-boot=") for arg in args):
+        raise CharonError("--secure-boot cannot override the device's required signing settings")
     if not shutil.which("mkosi"):
         raise CharonError("mkosi is required; see README.md")
     version = subprocess.run(["mkosi", "--version"], capture_output=True, text=True).stdout.splitlines()
     if not version or version[0] != "mkosi 27.1":
         raise CharonError(f"expected mkosi 27.1; found {version[0] if version else 'mkosi unavailable'}")
+    profile = profile_name(args)
+    progress(f"Building {dev.codename} ({profile}, version {image_version(args, dev.root)})")
+    progress("Checking device layout")
     # The planner checks incomplete devices before any preparation is attempted.
     from .plan import main as plan
     if plan([dev.codename]):
@@ -178,13 +213,14 @@ def build(target, args, dry_run=False):
     if profile_installer(args) and not root_built(dev, args):
         # The installer's payload is the root profile's update archive, and its system extension takes SELinux labels from the packages
         # the root build downloaded: build the root first.
-        print(f"the installer carries the root image as its payload and none is built for this version: building the root profile first",
-              file=sys.stderr)
+        progress("Installer needs this version's root payload; building the root profile first")
         build(target, with_profile(args, "root"))
+    progress(f"Writing generated mkosi settings to {base.relative_to(dev.root)}")
     write_generated(dev, files)
     (dev.root / "mkosi.packages.d" / dev.codename).mkdir(parents=True, exist_ok=True)
     prepare(dev)
-    subprocess.run([str(dev.root / "scripts/use-security-keys")], cwd=dev.root, check=True)
+    progress("Selecting signing keys")
+    subprocess.run([str(dev.root / "tools/keys/use-security-keys")], cwd=dev.root, check=True)
     work = Path(os.environ.get("ECP_WORK_DIR", "/tmp/ecp-work"))
     for name in ("tmp", "cache"):
         (work / name).mkdir(parents=True, exist_ok=True)
@@ -193,6 +229,10 @@ def build(target, args, dry_run=False):
         print(f"warning: only {free_gib} GiB free in {work}; the build may run out of space (set ECP_WORK_DIR)", file=sys.stderr)
     env = dict(os.environ, TMPDIR=str(work / "tmp"), XDG_CACHE_HOME=str(work / "cache"))
     if profile_installer(args):
-        subprocess.run([str(dev.root / "scripts/build-installer-sysext"), dev.get("arch", str)], cwd=dev.root, check=True)
-        subprocess.run([str(dev.root / "scripts/stage-payload"), image_version(args, dev.root), dev.codename], cwd=dev.root, check=True)
+        progress("Building the installer extension")
+        subprocess.run([str(dev.root / "tools/build/build-installer-sysext"), dev.get("arch", str)], cwd=dev.root, check=True)
+        progress("Staging the install payload")
+        subprocess.run([str(dev.root / "tools/release/stage-payload"), image_version(args, dev.root), dev.codename], cwd=dev.root, check=True)
+    progress("Running mkosi")
     subprocess.run(cmd, cwd=dev.root, env=env, check=True)
+    progress(f"Finished {dev.codename} ({profile})")

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "repositories": [
+    {
+      "url": "https://github.com/Ersa-ECPX/foundation.git",
+      "path": "foundation"
+    },
+    {
+      "url": "https://github.com/Ersa-ECPX/packages.git",
+      "path": "packages"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -13,6 +14,11 @@ def cmd_providers(a):
     load()
     for kind, found in registry.providers.items():
         print(f"{kind:8} ({registry.kinds[kind].selector}): {', '.join(sorted(found))}")
+
+
+def cmd_dependencies(a):
+    from .dependencies import ensure
+    ensure(ROOT, update=os.environ.get("ECP_UPDATE") == "1")
 
 
 def cmd_render(a):
@@ -126,6 +132,7 @@ EPILOG = """environment:
   ECP_NO_SUDO=1       run mkosi as you instead of through sudo (SELinux labelling needs root)
   ECP_SECURITY_DIR    the Secure Boot and image signing keys (default: the public test keys)
   ECP_REQUIRE_SB_KEY=1  a release: refuse the test keys
+  ECP_UPDATE=1       fast-forward source checkouts listed in ersa.dependencies
 
 see also: docs/charon.md, man charon (docs/man/charon.1), devices/README.md"""
 
@@ -134,6 +141,10 @@ COMMANDS = {
     "providers": ("list the providers of every kind",
                   "Prints each provider kind, the device.toml field that selects it, and the providers it knows.",
                   ["charon providers"]),
+    "dependencies": ("clone missing source repositories",
+                     "Reads ersa.dependencies and clones repositories that are missing from their declared paths. Existing checkouts\n"
+                     "are left alone; ECP_UPDATE=1 fast-forwards them. Builds run this automatically.",
+                     ["charon dependencies"]),
     "render": ("write a device's mkosi fragments under out/DEVICE/config/",
                "Renders the device's mkosi settings (kernel command line, boot method, signing, sandbox, repart files) from device.toml.\n"
                "Nothing is committed: `build` renders the same files itself. Use this to inspect them.",
@@ -152,8 +163,7 @@ COMMANDS = {
               "Builds the image: renders the fragments, builds the compiled RPMs of the device's lists when they are missing, then runs mkosi.\n"
               "Arguments after the device go to mkosi unchanged (for example --profile installer, --force). With --dry-run it prints the\n"
               "command and the generated files and runs nothing.",
-              ["charon build xiaomi-rosy", "charon build pc-x86-64 --profile installer", "charon build x86-64 --dry-run",
-               "charon build xiaomi-rosy --force"]),
+              ["charon build pc-x86-64", "charon build pc-x86-64 --profile installer", "charon build x86-64 --dry-run"]),
     "plan": ("check a device manifest and plan its layout",
              "Validates device.toml (sizes, partition fit, boot window) and prints the plan. A device that fails is not a build target.",
              ["charon plan xiaomi-rosy", "charon plan xiaomi-rosy --json"]),
@@ -178,7 +188,7 @@ COMMANDS = {
                 "Branding, the splash and foundation packages, fetched sources and the compiled RPMs the device's lists need. `build` does this first.",
                 ["charon prepare xiaomi-rosy"]),
     "payload": ("print the release file names of a device",
-                "The update archive, feed and installer names, and the files of the `root` profile build they are made from, all derived from\n"
+                "The update archive and installer names, and the files of the `root` profile build they are made from, all derived from\n"
                 "the device (architecture, build.rpm_arch). With no DEVICE the only device delivered as a disk image is used. For the release\n"
                 "scripts: --field NAME prints one value.",
                 ["charon payload pc-x86-64 0.1.2", "charon payload pc-x86-64 0.1.2 --field archive"]),
@@ -223,6 +233,7 @@ def build_parser():
         return sp
 
     add("providers").set_defaults(fn=cmd_providers)
+    add("dependencies").set_defaults(fn=cmd_dependencies)
     r = add("render")
     r.add_argument("device", metavar="DEVICE", help="a device codename, or 'all'")
     r.set_defaults(fn=cmd_render)

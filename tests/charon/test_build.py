@@ -1,9 +1,10 @@
 import unittest
 from pathlib import Path
 
-from charon.build import command, generated, resolve, image_version, profile_installer
+from charon.build import build, command, generated, resolve, image_version, profile_installer
 from charon.device import ROOT, Device, all_devices
 from charon.packages import layers
+from charon.registry import CharonError
 
 
 class Build(unittest.TestCase):
@@ -49,6 +50,14 @@ class Build(unittest.TestCase):
         dev = Device("pc-x86-64")
         self.assertFalse(root_built(dev, ["--image-version", "0.0.0-none"]))
         self.assertTrue(root_built(Device("xiaomi-rosy"), []))     # no update archive: nothing to wait for
+
+    def test_unsigned_device_build_is_refused(self):
+        with self.assertRaisesRegex(CharonError, "no signed boot-image path"):
+            build("mecha-comet-rev3", [])
+        with self.assertRaisesRegex(CharonError, "no signed boot-image path"):
+            build("xiaomi-rosy", [])
+        with self.assertRaisesRegex(CharonError, "cannot override"):
+            build("pc-x86-64", ["--secure-boot=no"])
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-.TH CHARON 1 "2026-12-06" "Ersa Compute Platform" "Ersa Compute Platform"
+.TH CHARON 1 "2026-12-11" "Ersa Compute Platform" "Ersa Compute Platform"
 .SH NAME
 charon \- build Ersa Compute Platform images
 .SH SYNOPSIS
@@ -18,6 +18,18 @@ Examples:
 .br
 .nf
 charon providers
+.fi
+.TP
+.B dependencies
+clone missing source repositories.
+.PP
+Reads ersa.dependencies and clones repositories that are missing from their declared paths. Existing checkouts
+are left alone; ECP_UPDATE=1 fast\-forwards them. Builds run this automatically.
+.PP
+Examples:
+.br
+.nf
+charon dependencies
 .fi
 .TP
 .B render
@@ -89,7 +101,7 @@ print the mkosi command and the generated files; run nothing
 Examples:
 .br
 .nf
-charon build xiaomi\-rosy
+charon build pc\-x86\-64
 .fi
 .br
 .nf
@@ -98,10 +110,6 @@ charon build pc\-x86\-64 \-\-profile installer
 .br
 .nf
 charon build x86\-64 \-\-dry\-run
-.fi
-.br
-.nf
-charon build xiaomi\-rosy \-\-force
 .fi
 .TP
 .B plan
@@ -127,11 +135,12 @@ charon plan xiaomi\-rosy \-\-json
 .B deliver
 prepare what gets an image onto a device.
 .PP
-Prepares a fastboot or UUU flash bundle, or identifies a raw disk image. It never writes to hardware.
+Prepares flash artifacts for phones and UUU devices, or identifies a raw disk image. \-\-debug adds diagnostic boot
+messages and USB access on supported devices. It never writes to hardware.
 .RS
 .TP
 .B \-\-debug
-enable diagnostic boot logging where supported
+add diagnostic boot logging where supported
 .RE
 .RS
 .TP
@@ -146,7 +155,11 @@ charon deliver xiaomi\-rosy
 .fi
 .br
 .nf
-charon deliver mecha\-comet\-rev3 \-\-debug \-\-output /tmp/comet
+charon deliver mecha\-comet\-rev3
+.fi
+.br
+.nf
+charon deliver xiaomi\-rosy \-\-debug \-\-output /tmp/rosy
 .fi
 .TP
 .B test
@@ -252,7 +265,7 @@ charon prepare xiaomi\-rosy
 .B payload
 print the release file names of a device.
 .PP
-The update archive, feed and installer names, and the files of the `root` profile build they are made from, all derived from
+The update archive and installer names, and the files of the `root` profile build they are made from, all derived from
 the device (architecture, build.rpm_arch). With no DEVICE the only device delivered as a disk image is used. For the release
 scripts: \-\-field NAME prints one value.
 .RS
@@ -302,6 +315,9 @@ the Secure Boot and image signing keys (default: the public test keys)
 .TP
 .B ECP_REQUIRE_SB_KEY=1
 a release: refuse the test keys
+.TP
+.B ECP_UPDATE=1
+fast\-forward source checkouts listed in ersa.dependencies
 .SH FILES
 .TP
 .B devices/DEVICE/device.toml

@@ -12,8 +12,10 @@ class Suites(unittest.TestCase):
         self.assertEqual(len(Device("xiaomi-rosy").provider("test")), 1)
 
     def test_first_stage_adapter_passes_device(self):
+        load()
         with patch("subprocess.run") as run:
             Device("xiaomi-rosy").provider("test")[0].run(Device("xiaomi-rosy"))
+        self.assertEqual(run.call_args.args[0][0], str(Device("xiaomi-rosy").root / "tests/integration/qemu/qemu-first-stage-test"))
         self.assertEqual(run.call_args.args[0][-1], "xiaomi-rosy")
 
 

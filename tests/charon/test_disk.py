@@ -14,7 +14,7 @@ from charon.render import render
 
 def manifest(**gpt):
     base = {"esp": "1G", "recovery": "1G", "root": "8G", "verity": "96M", "data": "10G", "installer": {"esp": "512M", "data": "512M"}}
-    return {"layout": {"mode": "ab"}, "storage": {"gpt": {**base, **gpt}}}
+    return {"layout": {"mode": "ab", "image_max_bytes": 8 << 30}, "storage": {"gpt": {**base, **gpt}}}
 
 
 class Disk(unittest.TestCase):
