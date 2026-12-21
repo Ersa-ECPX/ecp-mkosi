@@ -18,3 +18,14 @@ why = "Intel VA-API driver (not built for aarch64)"
 packages = [
   "intel-media-driver",
 ]
+
+[[group]]
+name = "laptop-platform"
+source = "tumbleweed"
+why = "Intel thermal management (thermald, x86 only), Thunderbolt and USB4 device authorization (bolt, which Settings and the journal expect on ThinkPads and similar laptops), and disk health tools for NVMe and SATA drives (nvme-cli, smartmontools)."
+packages = [
+  "thermald",
+  "bolt",
+  "nvme-cli",
+  "smartmontools",
+]

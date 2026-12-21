@@ -48,7 +48,7 @@ packages = [
 [[group]]
 name = "networking"
 source = "tumbleweed"
-why = "Networking, Wi-Fi (NetworkManager, wpa_supplicant, iw and the regulatory database), mobile broadband and the firewall."
+why = "Networking, Wi-Fi (NetworkManager, wpa_supplicant, iw and the regulatory database), mobile broadband and the firewall (firewalld; iptables is the command line VPN and overlay-network packages such as Tailscale require, every Tailscale RPM lists it as a dependency)."
 packages = [
   "NetworkManager",
   "NetworkManager-bluetooth",
@@ -58,6 +58,7 @@ packages = [
   "wireless-regdb",
   "ModemManager",
   "firewalld",
+  "iptables",
 ]
 
 [[group]]
@@ -165,6 +166,7 @@ packages = [
   "man",
   "less",
   "vim",
+  "nano",
   "wget",
   "rsync",
   "openssh-clients",
@@ -183,13 +185,15 @@ packages = [
 [[group]]
 name = "diagnostics"
 source = "tumbleweed"
-why = "Looking at what the system is doing: ps, top, free, uptime, pgrep, pkill, vmstat, watch (procps); killall, pstree, fuser (psmisc); btop; lsof, strace."
+why = "Looking at what the system is doing: ps, top, free, uptime, pgrep, pkill, vmstat, watch (procps); killall, pstree, fuser (psmisc); btop; lsof, strace; lsusb and lspci (usbutils, pciutils), to name the hardware in a bug report or when a device is missing."
 packages = [
   "procps",
   "psmisc",
   "btop",
   "lsof",
   "strace",
+  "usbutils",
+  "pciutils",
 ]
 
 [[group]]

@@ -40,6 +40,20 @@ packages = [
 ]
 
 [[group]]
+name = "laptop-hardware"
+source = "tumbleweed"
+why = "What a laptop has and a desktop tower does not: fingerprint readers (fprintd and its PAM module for the login and unlock prompts), firmware updates (fwupd and its UEFI capsule loader, with the Firmware app, gnome-firmware) and the Device Security page of Settings, screen rotation and ambient light sensors (iio-sensor-proxy), and the integrated/discrete GPU switch (switcheroo-control, for \"launch using the discrete GPU\"). The first boot of the installed system had none of them: no fingerprint reader was offered and Device Security listed no devices."
+packages = [
+  "fprintd",
+  "fprintd-pam",
+  "fwupd",
+  "fwupd-efi",
+  "gnome-firmware",
+  "iio-sensor-proxy",
+  "switcheroo-control",
+]
+
+[[group]]
 name = "wallpapers"
 source = "tumbleweed"
 why = "GNOME's own wallpapers (about 25, 41 MB). Without them the desktop fell back to a flat teal; they also show up in Settings next to the Ersa wallpapers, which are the default (90_ersa-wallpaper.gschema.override)."

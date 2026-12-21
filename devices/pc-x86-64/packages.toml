@@ -68,6 +68,18 @@ source = "tumbleweed"
 group = "firmware"
 why = "Audio firmware"
 
+[[package]]
+name = "sof-firmware"
+source = "tumbleweed"
+group = "firmware"
+why = "Sound Open Firmware: the audio DSP firmware of most Intel laptops since about 2019 (without it the internal speakers and microphone are missing)"
+
+[[package]]
+name = "alsa-ucm-conf"
+source = "tumbleweed"
+group = "firmware"
+why = "ALSA use-case configuration: the speaker, headphone and microphone routing that SOF audio devices need"
+
 # Built from Ersa-ECPX/packages by tools/build/build-rpms. Only PC devices carry them; other platforms do not need them.
 [[package]]
 name = "ersa-bluetooth"

@@ -1,3 +1,4 @@
+import re
 import shutil
 import tempfile
 import unittest
@@ -35,7 +36,7 @@ class PlatformDefaults(unittest.TestCase):
         with self.assertRaisesRegex(CharonError, "build.min_free_gib"):
             ecp.load(self.project(text.replace("min_free_gib = 15", 'min_free_gib = "lots"')))
         with self.assertRaisesRegex(CharonError, "release.version"):
-            ecp.load(self.project(text.replace('version = "1.0.1"', 'version = "not a version"')))
+            ecp.load(self.project(re.sub(r'(?m)^version = "[^"]*"', 'version = "not a version"', text, count=1)))
         with self.assertRaisesRegex(CharonError, "distribution.release"):
             ecp.load(self.project(text.replace('release = "tumbleweed"', "", 1)))
 

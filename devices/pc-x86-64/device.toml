@@ -19,7 +19,7 @@ package = "kernel-default"
 # systemd-boot, one signed kernel image per root slot, boot counting
 method = "uefi"
 initrd = "systemd"
-cmdline = ["ro", "quiet", "loglevel=3", "panic=10", "security=selinux", "selinux=1", "splash", "plymouth.ignore-serial-consoles", "console=ttyS0,115200n8", "console=tty0"]
+cmdline = ["ro", "quiet", "loglevel=3", "panic=10", "security=selinux", "selinux=1", "splash", "plymouth.ignore-serial-consoles", "console=tty0"]
 # hardware crypto for dm-crypt in the initrd
 initrd_modules = ["/arch/x86/crypto/"]
 # Plymouth in the initrd

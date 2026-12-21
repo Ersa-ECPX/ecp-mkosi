@@ -1,9 +1,9 @@
 disable systemd-firstboot.service
 enable NetworkManager.service
 enable gdm.service
-enable serial-getty@ttyS0.service
 enable tmp.mount
 enable bluetooth.service
+enable power-profiles-daemon.service
 enable firewalld.service
 enable systemd-sysext.service
 enable ersa-sysusers-extensions.service

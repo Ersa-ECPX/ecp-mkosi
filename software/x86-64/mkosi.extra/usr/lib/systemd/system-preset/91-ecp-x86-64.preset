@@ -1,0 +1,2 @@
+# Intel thermal management. thermald (package in software/x86-64) is off unless enabled; it exits on its own on hardware it does not support and does not run in virtual machines.
+enable thermald.service

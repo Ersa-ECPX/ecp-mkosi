@@ -75,7 +75,9 @@ run() {
     elif printf '%s' "$devices" | grep -q 'name "virtio-gpu-gl-pci"'; then gpu="-device virtio-gpu-gl-pci"; display="-display gtk,gl=on"
     else echo "qemu-try: this QEMU has no GL display device (Arch: pacman -S qemu-hw-display-virtio-vga-gl); using plain virtio graphics" >&2; fi
   fi
-  if [ "${QEMU_TRY_DISPLAY:-}" = none ]; then gpu="-device virtio-vga"; display="-display none -serial mon:stdio"; fi
+  if [ "${QEMU_TRY_DISPLAY:-}" = none ]; then gpu="-device virtio-vga"; display="-display none -serial mon:stdio"
+    # the image has no serial console of its own (a laptop has no such port); ask for one here. systemd-stub may ignore this with Secure Boot on
+    gpu="$gpu -smbios type=11,value=io.systemd.stub.kernel-cmdline-extra=console=ttyS0,115200n8"; fi
   # shellcheck disable=SC2086   # the helpers print whole option lists
   exec qemu-system-x86_64 -machine "$machine$accel" -cpu "$cpu" -m "${QEMU_TRY_MEM:-8192}" -smp "$smp" \
     -drive if=pflash,format=raw,readonly=on,file="$code" -drive if=pflash,format=raw,file="$dir/vars.fd" \
