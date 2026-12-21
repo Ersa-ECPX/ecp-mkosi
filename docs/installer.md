@@ -13,7 +13,7 @@ Usage lives on the feature pages: [deploy](features/deploy.md), [graphical insta
 
 ## The medium
 
-The medium is an mkosi profile of the same OS (`scripts/build x86-64 --profile installer`), not a separate distribution.
+The medium is an mkosi profile of the same OS (`scripts/build pc-x86-64 --profile installer`), not a separate distribution.
 Its layout (`[storage.gpt.installer]` in `devices/pc-x86-64/device.toml`): ESP 512 MiB, one dm-verity EROFS root `ecp-live` (+ `ecp-live-verity`, 96 MiB)
 that also holds the payload to install, and a 512 MiB btrfs volume `ECP-LIVE` for the live `/var`, `/home` and the
 installer sysext. The label differs from `ECP-DATA` so an installed disk is never taken for the medium.

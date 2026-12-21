@@ -31,9 +31,9 @@ a Fedora tools tree stalled on `perl` and rejected Tumbleweed signatures. Scratc
 15 GiB).
 
 ```sh
-scripts/build pc-x86-64                           # the A/B disk, out/pc-x86-64/image/ecp_<version>.raw (`scripts/build x86-64` is the same)
-scripts/build x86-64 --profile installer          # the installer medium
-scripts/build x86-64 --profile root --image-version 0.2.0    # the payload of an update
+scripts/build pc-x86-64                           # the A/B disk, out/pc-x86-64/image/ecp_<version>.raw
+scripts/build pc-x86-64 --profile installer          # the installer medium
+scripts/build pc-x86-64 --profile root --image-version 0.2.0    # the payload of an update
 tools/release/make-update-archive 0.2.0 --device pc-x86-64   # signed update archive in dist/update/
 ```
 

@@ -2,7 +2,7 @@
 
 Run `tests/integration/qemu/qemu-fallback-test --archive FILE` with a newer update whose root image differs from the installed one. It installs the installer medium onto a blank disk, installs the update into the spare slot,
 breaks that slot and checks the fallback ([updates](features/updates.md)). It needs the installer image
-(`scripts/build x86-64 --profile installer`) and an archive in `dist/update/` (`tools/release/make-update-archive`). About 20 minutes.
+(`scripts/build pc-x86-64 --profile installer`) and an archive in `dist/update/` (`tools/release/make-update-archive`). About 20 minutes.
 
 To try the happy path by hand on an installed disk:
 

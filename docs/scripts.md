@@ -12,7 +12,7 @@ An update is one archive (`ecp_<version>-pc-x86-64.tar.zst`); the Ersa updater s
 1. **Build the root image with a version higher than the installed one** (an older or equal version is refused without `--force`):
 
    ```
-   scripts/build x86-64 --profile root --image-version 1.0.3
+   scripts/build pc-x86-64 --profile root --image-version 1.0.3
    ```
 
 2. **Pack it:**
@@ -104,7 +104,7 @@ image do so read-only (`snapshot=on`) unless they say otherwise.
 
 | Script | What it does |
 | --- | --- |
-| `qemu-try install\|boot\|reset` | Try the system by hand in a window: `install` boots the newest installer medium with a blank 40 GiB disk, `boot` boots the installed disk, `reset` erases the disk and firmware variables. Files live in `out/qemu/qemu-try/`; if that folder is owned by root (a sudo build) the script cannot create it. The guest reaches the host at `10.0.2.2`. No TPM. |
+| `qemu-try install\|boot\|reset` | Try the system by hand in a window: `install` boots the newest installer medium with a blank 40 GiB disk, `boot` boots the installed disk, `reset` erases the disk, the TPM and the firmware variables. The machine: q35, host CPU under KVM, a persistent TPM 2.0 (swtpm, CRB, SHA-256 and SHA-384), virtio disk, network, balloon and sound, a GL virtio GPU, optional Secure Boot (`QEMU_TRY_SECUREBOOT=1`); the other options are in the script's header. Files live in `out/qemu/qemu-try/`; if that folder is owned by root (a sudo build) the script cannot create it. The guest reaches the host at `10.0.2.2`. |
 | `qemu-smoke [IMAGE]` | Boots an image with no display and no login and checks it came up healthy, through a diagnostics service injected as a systemd credential. Exit status 0 means every check passed. |
 | `qemu-uefi-test [IMAGE]` | Tries the boot splash's UEFI variable on OVMF: write it, reboot, find it, remove it. Does not test the initrd. |
 | `qemu-verity-test [--image IMG]` | Boots a dm-verity image, checks the root really is verity-protected, then corrupts a copy and checks it refuses to boot. Needs the `verity` profile build. |

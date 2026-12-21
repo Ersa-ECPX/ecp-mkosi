@@ -9,7 +9,7 @@ automatically as a live user. It is an mkosi profile, not a separate distributio
 
 ```
 tools/build/build-foundation-package            # the foundation RPMs, including foundation-installer
-scripts/build x86-64 --profile installer    # builds the sysext first, then the image
+scripts/build pc-x86-64 --profile installer    # builds the sysext first, then the image
 ```
 
 If `mkosi.installer.extra` is owned by root from an earlier `sudo` build, remove it once. Output is

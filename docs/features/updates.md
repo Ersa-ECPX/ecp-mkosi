@@ -48,7 +48,7 @@ rebuilds what is missing.
 ## Making and signing an archive
 
 ```
-scripts/build x86-64 --profile root --image-version 0.2.0
+scripts/build pc-x86-64 --profile root --image-version 0.2.0
 tools/release/make-update-archive 0.2.0 --device pc-x86-64   # signed archive and feed in dist/update/
 tools/dev/serve-update dist/update 8000            # QEMU guest: http://10.0.2.2:8000/
 ```

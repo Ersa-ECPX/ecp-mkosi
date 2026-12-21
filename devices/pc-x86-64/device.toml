@@ -5,7 +5,7 @@ codename = "pc-x86-64"
 # [validated] is for hardware tests; raise the status only with a test you can name.
 status = "planned"
 arch = "x86-64"
-# `scripts/build x86-64` builds this device
+# `scripts/build x86-64` (an architecture, no device name) also builds this device
 default_for_arch = true
 
 [software]

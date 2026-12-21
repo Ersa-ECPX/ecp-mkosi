@@ -5,9 +5,9 @@
 mkosi 27.1 (checked by `scripts/build`) builds three kinds of image from one tree: the **normal** image (A/B layout, for QEMU and development), the **root** profile (the payloads an update carries) and the **installer** profile ([installer medium](live-medium.md)).
 
 ```
-scripts/build x86-64                        # the normal image
-scripts/build x86-64 --profile root         # update payloads
-scripts/build x86-64 --profile installer    # installer medium (also builds its sysext)
+scripts/build pc-x86-64                        # the normal image
+scripts/build pc-x86-64 --profile root         # update payloads
+scripts/build pc-x86-64 --profile installer    # installer medium (also builds its sysext)
 ```
 
 Output goes to `out/<device>/`: `config/` (rendered settings), `image/` (disk image, installer medium), `root/` (root profile). `ECP_WORK_DIR` moves the scratch space (default `/tmp/ecp-work`, about 15 GiB). Image packages come from the local repository `mkosi.packages/` plus openSUSE.
@@ -19,10 +19,10 @@ Every script and tool is listed in [Scripts and tools](../scripts.md); the [Buil
 ```
 scripts/build pc-x86-64            # first build
 scripts/build pc-x86-64 --force    # rebuild an existing image (mkosi --force)
-scripts/build x86-64               # the same: an architecture means its generic PC
+scripts/build x86-64                  # shorthand: an architecture means its default device (pc-x86-64)
 ```
 
-**Device selection.** The first argument is a device (`devices/<codename>/` with a `device.toml`) or an architecture. An architecture means the generic PC (`x86-64` is `pc-x86-64`; `arm64` has no device yet, so `scripts/build arm64` stops and asks for one). `ECP_DEVICE=<codename>` names another device of that architecture. Charon resolves the target once; `scripts/build` passes `--architecture=` and one `--include` per package list (common, architecture, platforms, variant, device; see [software lists](../../software/README.md)). A plain `mkosi` call without these has no packages, kernel or disk layout. `--profile root|installer` chooses what is built; the device supplies the layout, kernel and firmware packages and kernel command line ([devices](../../devices/README.md)).
+**Device selection.** Name the device (`devices/<codename>/` with a `device.toml`): every output (`out/<device>/`), the installer medium and the update payload belong to one device. The shorthand is an architecture. An architecture means the generic PC (`x86-64` is `pc-x86-64`; `arm64` has no device yet, so `scripts/build arm64` stops and asks for one). `ECP_DEVICE=<codename>` names another device of that architecture. Charon resolves the target once; `scripts/build` passes `--architecture=` and one `--include` per package list (common, architecture, platforms, variant, device; see [software lists](../../software/README.md)). A plain `mkosi` call without these has no packages, kernel or disk layout. `--profile root|installer` chooses what is built; the device supplies the layout, kernel and firmware packages and kernel command line ([devices](../../devices/README.md)).
 
 What `scripts/build` does, in order:
 

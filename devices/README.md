@@ -4,7 +4,7 @@ One directory per device, `devices/<codename>/`, holding a `device.toml` that de
 
 ```
 devices/_template/device.toml        every field, with what it means; copy it to start a device
-devices/pc-x86-64/                   the generic x86-64 PC: what `scripts/build x86-64` builds (the only device so far)
+devices/pc-x86-64/                   the generic x86-64 PC: what `scripts/build pc-x86-64` builds (the only device so far; a copy made with `scaffold --like` is built by its own name)
 devices/<codename>/device.toml       the manifest: kernel, boot, layout and sizes, hardware checks
 devices/<codename>/packages.toml     the kernel, firmware and device-only packages (the rest is in software/, see software/README.md)
 out/<codename>/config/                rendered mkosi fragments, zypp sandbox settings and layered software lists

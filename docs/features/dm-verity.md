@@ -22,7 +22,7 @@ signed kernel images unchanged.
 ## Try it
 
 ```
-scripts/build x86-64                 # the A/B disk
+scripts/build pc-x86-64                 # the A/B disk
 tests/integration/qemu/qemu-verity-test             # intact: verity root, labels, UUIDs = hash halves; tampered copy: refuses to boot
 ```
 

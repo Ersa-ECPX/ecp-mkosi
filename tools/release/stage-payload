@@ -4,7 +4,7 @@
 # medium's root, and `foundation deploy` writes it to the target disk (docs/features/deploy.md). It is made from the
 # `root` profile's output, so build that first:
 #
-#   scripts/build x86-64 --profile root --image-version VERSION
+#   scripts/build pc-x86-64 --profile root --image-version VERSION
 #   tools/release/stage-payload VERSION [DEVICE]  # scripts/build does this for the installer profile; the names come from the device (charon payload)
 #
 # The archive is signed with the selected update key by default. The medium's root is also protected by dm-verity.

@@ -169,7 +169,7 @@ def main():
     if not image:
         candidates = [p for p in glob.glob(os.path.join(root, "out", "*", "image", "ecp_*.raw")) if ".root-" not in p]
         if not candidates:
-            sys.exit("no image found; build one with scripts/build x86-64, or pass a path")
+            sys.exit("no image found; build one with scripts/build pc-x86-64, or pass a path")
         image = max(candidates, key=os.path.getmtime)
     image = os.path.realpath(image)
 
