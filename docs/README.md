@@ -2,8 +2,8 @@
 
 An immutable, image-based desktop built on openSUSE Tumbleweed with GNOME. The root is a read-only, dm-verity-protected image
 in one of two A/B slots; updates write the other slot and fall back if it does not boot. One service, `foundationd`, changes
-the system; `foundation` (command line) and the installer are its clients. `scripts/build-wiki` turns these pages into one
-HTML file (`docs/wiki/index.html`).
+the system; `foundation` (command line) and the installer are its clients. `docs-site/` turns these pages into the documentation site, built on the shared Ersa web UI
+(see [Building and testing](features/building-and-testing.md)).
 
 Pages say what was tested and how; all runs so far are in QEMU, none on real hardware. Nothing is called working because it was
 designed to.

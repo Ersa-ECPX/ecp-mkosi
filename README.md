@@ -14,7 +14,7 @@ update, signed archives on a signed boot. Not a released installer yet.
 
 | Repository | Contents |
 | --- | --- |
-| `ecp-mkosi` (this one) | mkosi configuration (`mkosi.*`), `branding/`, `scripts/`, `docs/`, `AGENTS.md` |
+| `ecp-mkosi` (this one) | mkosi configuration (`mkosi.*`), `branding/`, `scripts/`, `tools/`, `docs/`, `docs-site/` (the documentation site), `ecp.toml` (the platform defaults), `AGENTS.md` |
 | [`foundation`](https://github.com/Ersa-ECPX/foundation) | `foundation` CLI, `foundationd`, the graphical installer, the D-Bus contract, tests |
 | [`packages`](https://github.com/Ersa-ECPX/packages) | RPM specs and small package sources, the RPM repository workflow |
 

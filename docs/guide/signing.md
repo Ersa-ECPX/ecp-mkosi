@@ -107,3 +107,5 @@ The archive builder fails if it cannot sign. The updater also refuses an unsigne
 | A changed root block refuses to boot | `tests/integration/qemu/qemu-verity-test`, 9 of 9 |
 | A tampered or unsigned update archive is refused | unit tests in `foundation` |
 | mkosi's own signature, a real PC's firmware, TPM-signed PCRs, a signed archive on a signed boot | **not tested** |
+
+Short reference for the Secure Boot part: [Secure Boot](../features/secure-boot.md).

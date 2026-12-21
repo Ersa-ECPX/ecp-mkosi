@@ -4,7 +4,7 @@ Like AOSP's test keys and release keys: a build always has keys to sign with, an
 
 | Directory | What | Used |
 | --- | --- | --- |
-| `testkeys/` | **public** test keys, secret halves included, in this repository | by default; anyone can build and sign test images and updates |
+| `testkeys/` | **public** test keys, secret halves included, committed on purpose (`TEST-KEYS` marks the directory, and a release build refuses them) | by default; anyone can build and sign test images and updates |
 | `release/` (git-ignored) | your own keys: a directory, or a symlink to it | automatically, when it exists |
 | `$ECP_SECURITY_DIR` | any directory laid out like these | instead of both, when set |
 

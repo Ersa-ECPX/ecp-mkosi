@@ -1,0 +1,56 @@
+/* Layout and reading styles for the documentation site. Colours, radii and fonts come from @ersa/web-ui's tokens.css. */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--ersa-paper); color: var(--ersa-ink); font: 400 15px/1.6 var(--ersa-font); }
+a { color: var(--ersa-ring); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible, pre:focus-visible, .page:focus-visible, .diagram:focus-visible { outline: 2px solid var(--ersa-accent); outline-offset: 2px; }
+.muted { color: var(--ersa-muted); }
+.small { font-size: .85rem; }
+.spacer { flex: 1; }
+
+/* shell */
+.app { display: flex; height: 100%; }
+.app > .ersa-sidebar { height: 100%; }
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.topbar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; border-bottom: 1px solid var(--ersa-border); flex: none; }
+.topbar .ersa-command-trigger { max-width: 420px; }
+.menu-button { display: none; }
+.page { flex: 1; overflow: auto; padding: 28px clamp(16px, 4vw, 56px) 72px; }
+.page:focus { outline: none; }
+.nav-group { margin-bottom: .9rem; }
+.nav-heading { margin: .2rem 0 .3rem; padding: 0 .75rem; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ersa-muted); }
+.dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; margin: auto; }
+@media (max-width: 800px) {
+  .menu-button { display: inline-flex; }
+  .topbar { padding: 0 12px; }
+}
+
+/* the page */
+.doc { max-width: 860px; margin: 0 auto; }
+.crumb { margin: 0 0 .4rem; font-size: .85rem; }
+.markdown h1, .markdown h2, .markdown h3, .markdown h4 { font-family: var(--ersa-font-heading); letter-spacing: -.02em; line-height: 1.25; scroll-margin-top: 1rem; }
+.markdown h1 { font-size: 2rem; font-weight: 600; margin: .2rem 0 1rem; }
+.markdown h2 { font-size: 1.4rem; font-weight: 600; margin: 2.2rem 0 .7rem; padding-top: 1rem; border-top: 1px solid var(--ersa-border); }
+.markdown h3 { font-size: 1.1rem; font-weight: 600; margin: 1.6rem 0 .5rem; }
+.markdown h4 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+.markdown p, .markdown ul, .markdown ol { margin: .7rem 0; }
+.markdown li { margin: .25rem 0; }
+.markdown code { font: 500 .86em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: color-mix(in srgb, var(--ersa-ink) 8%, transparent); border-radius: 4px; padding: .1em .35em; }
+.markdown pre { background: color-mix(in srgb, var(--ersa-ink) 7%, transparent); border: 1px solid var(--ersa-border); border-radius: var(--ersa-radius); padding: .9rem 1rem; overflow: auto; line-height: 1.5; }
+.markdown pre code { background: none; padding: 0; font-size: .84rem; }
+.markdown blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--ersa-accent); color: var(--ersa-muted); }
+.markdown hr { border: 0; border-top: 1px solid var(--ersa-border); margin: 1.6rem 0; }
+.markdown img { max-width: 100%; height: auto; border: 1px solid var(--ersa-border); border-radius: var(--ersa-radius); margin: .6rem 0; }
+.table-scroll { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--ersa-border); border-radius: var(--ersa-radius); }
+.markdown table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.markdown th, .markdown td { text-align: left; vertical-align: top; padding: .5rem .75rem; border-bottom: 1px solid var(--ersa-border); }
+.markdown th { font-weight: 600; background: color-mix(in srgb, var(--ersa-ink) 5%, transparent); white-space: nowrap; }
+.markdown tr:last-child td { border-bottom: 0; }
+.unlinked { border-bottom: 1px dotted var(--ersa-muted); cursor: help; }
+.diagram { margin: 1.2rem 0; padding: 1rem; overflow-x: auto; border: 1px solid var(--ersa-border); border-radius: var(--ersa-radius); background: color-mix(in srgb, var(--ersa-ink) 3%, transparent); }
+.mermaid:not([data-processed]) { white-space: pre; text-align: left; font: .82rem/1.5 ui-monospace, monospace; color: var(--ersa-muted); }
+.mermaid svg { max-width: 100%; height: auto; }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin: 3rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--ersa-border); }
+.foot { margin-top: 1.5rem; }
+kbd { font: 500 .8em ui-monospace, monospace; border: 1px solid var(--ersa-border); border-radius: 4px; padding: .05em .4em; }

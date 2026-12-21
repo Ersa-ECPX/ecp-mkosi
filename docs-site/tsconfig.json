@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "bun"
+    ],
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@ersa/web-ui": [
+        "src/ersa-ui/ersa.tsx"
+      ],
+      "@ersa/web-ui/tokens.css": [
+        "src/ersa-ui/ersa-tokens.css"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "scripts",
+    "test",
+    "vite.config.ts"
+  ]
+}

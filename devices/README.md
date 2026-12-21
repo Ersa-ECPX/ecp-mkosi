@@ -13,7 +13,7 @@ A device is selected explicitly: `scripts/build <codename>` (or an architecture,
 device supplies the layout each profile needs.
 
 `boot.initrd` selects `systemd` or `first-stage` for boot-file assembly. `delivery.method` selects `disk-image` or `fastboot-bundle`. `test.suites` lists the QEMU suites that `scripts/charon test DEVICE SUITE` may run; `scripts/charon test --list` shows the enabled suites. These fields are documented in `devices/_template/device.toml`.
-For an lk2nd bundle, `boot.ram_window_bytes` and `boot.dtb_budget_bytes` bound the kernel, device tree and initrd memory use.
+For an lk2nd bundle, `boot.ram_window_bytes` and `boot.dtb_budget_bytes` bound the kernel, device tree and initrd memory use, and `boot.kernel_image_format` (`arm64-image`) says how the kernel's memory is read from its image.
 ```
 
 ## The layout this is for
@@ -66,6 +66,7 @@ The rule is that no platform value lives in the build runner or the base `mkosi.
 
 - **Disk layout** is resolved for `gpt-repart` devices: the disk is five sizes in `device.toml` (`[storage.gpt]`), the repart files and the image's `disk.json` are generated ([device-model.md](../docs/device-model.md)). The installer medium and update payload layouts come from the same numbers. `android-*` layouts describe existing partitions and generate none.
 - **Release and update tooling** takes its file names and architecture from the device (`charon payload`, the delivery provider's `payload()`), but still builds only the PC's kind of update: a verity root with a kernel image. A device with a staged layout has no update archive (its provider says so). The PC's QEMU suites remain separate.
+- **Resolved since this list was first written (2026-12-21):** the memory an lk2nd kernel needs is read in the format `boot.kernel_image_format` names (it was an arm64 header check in `charon/bundle.py`), a new device's `container_platform` is copied from the existing devices that use the same `rpm_arch` (it was a fixed table in `charon scaffold`), and the release version, distribution, locale, mkosi version, scratch space, build container and foundation's image defaults are `ecp.toml` (they were lines in `mkosi.conf`, `charon/build.py` and two scripts).
 - **QEMU tests** (`tests/integration/qemu/`) retain architecture and firmware paths in their internals; Charon selects suites per device without rewriting those tests.
 
 ## Status

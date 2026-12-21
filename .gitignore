@@ -3,7 +3,6 @@
 # Checkouts of the sibling repositories (see README.md, "Repositories")
 .codex/
 dist/
-docs/wiki/
 /foundation/
 *.iso
 mkosi.branding/
@@ -29,7 +28,12 @@ __pycache__/
 /build/security/release
 /mkosi.extra/etc/foundation/keys/ersa-image-test.asc
 /mkosi.extra/usr/share/foundation/keys/ersa-image-selected.asc
-/_site/
+# The documentation site (docs-site/) is generated
+/docs-site/node_modules/
+/docs-site/dist/
+/docs-site/src/generated/
+/docs-site/src/ersa-ui/
+/docs-site/public/images/
 flash/
 # Charon renders device configuration here.
 /out/

@@ -49,3 +49,20 @@ See also: [management service](management-service.md), [updates](updates.md).
 ## Tested
 
 Tested through the daemon (schema, layering, set and reset with polkit, persistence across a restart) with unit tests. `ota.ring` selects the feed (tested against a local server, not against a booted image).
+
+## Platform defaults (`ecp.toml`)
+
+`ecp.toml` at the root of this repository holds the platform's own defaults in one editable place, so that no script or `mkosi.conf` repeats them:
+
+| Table | What it sets | Where it ends up |
+| --- | --- | --- |
+| `[release]` `version` | the image version | `--image-version` of every build, so file names and `os-release` |
+| `[platform]` `id` | the image id (code only) | mkosi `ImageId=`, the kernel image names |
+| `[distribution]` | the base (`opensuse`, `tumbleweed`) and the tools tree's own | mkosi `Distribution=`, `Release=`, `ToolsTree*=` |
+| `[locale]` | language and keyboard map | mkosi `Locale=`, `Keymap=` |
+| `[build]` | the exact mkosi version, the scratch directory, the free space to warn below, the container that builds compiled RPMs | the checks of `scripts/build` and the build tools (the environment variables `ECP_WORK_DIR`, `ECP_BUILD_IMAGE` still override them) |
+| `[foundation]` | foundation's configuration defaults (`ota.url`, `ota.ring`, `identity.issuer`, ...) | `/usr/lib/foundation/defaults.d/10-ecp.conf` in the image: the image-defaults layer, below an administrator's `foundation config set` |
+
+`scripts/charon render DEVICE` shows the generated files (`out/<device>/config/mkosi.conf.d/00-ecp.conf` and `mkosi.extra/usr/lib/foundation/defaults.d/10-ecp.conf`); `scripts/charon var build.work_dir` prints one value for a script. Every key is checked when it is read: a missing or mistyped value, or a `[foundation]` key that foundation's schema does not have, stops the build with the key's name. Per-device values (architecture, kernel command line, sizes, boot method) stay in `devices/<device>/device.toml`.
+
+Tested: the file's validation, its rendering and the version lookup, with unit tests. Not tested: that a booted image reads the foundation defaults layer (the layer is foundation's own, covered by its tests; this file only writes into it).

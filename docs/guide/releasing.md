@@ -3,6 +3,8 @@
 A release is a version of the operating system, published as files anyone can download and a feed that tells installed machines it
 exists. Everything a release contains is made by scripts; nothing is built by hand.
 
+**The version** is written down once, as `[release] version` in `ecp.toml` at the root of this repository (the platform's editable defaults, see [Platform defaults](../features/configuration.md#platform-defaults-ecptoml)). Charon passes it to mkosi, `scripts/release VERSION` and `scripts/build DEVICE --image-version VERSION` override it for one run, and `mkosi.conf` has no `ImageVersion`.
+
 ## What a release contains
 
 Names carry the device model, so two devices never overwrite each other (`scripts/charon payload <version>` prints them):

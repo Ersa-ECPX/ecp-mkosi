@@ -68,7 +68,7 @@ placeholder and the device stays `status = "template"`; `scripts/charon plan` re
 
 ### Port status page
 
-Run `scripts/charon wiki` to refresh `docs/ports/<codename>.md` from the device manifest. `scripts/build-wiki` also refreshes these pages before building the HTML wiki, where each port has its own entry under **Device ports**. The page reports manifest status, hardware validation, source revisions, build availability and the delivery path. A template is shown as blocked; the page never treats a proposed A/B layout as tested recovery.
+Run `scripts/charon wiki` to refresh `docs/ports/<codename>.md` from the device manifest. `docs-site` also refreshes these pages before building the documentation site, where each port has its own entry under **Device ports**. The page reports manifest status, hardware validation, source revisions, build availability and the delivery path. A template is shown as blocked; the page never treats a proposed A/B layout as tested recovery.
 
 Edit `devices/<codename>/device.toml` for status, source pins and build settings. Put investigation, test logs and device-specific instructions in `devices/<codename>/NOTES.md` (optional; use `###` headings within it). The generated `docs/ports/` page is an output, so do not edit it directly.
 

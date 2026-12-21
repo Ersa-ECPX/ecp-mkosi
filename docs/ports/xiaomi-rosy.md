@@ -49,4 +49,4 @@ The build is blocked because this device has no signed boot-image path. Implemen
 ## Deployment and updates
 
 Deployment is blocked until a signed OS image can be built for this device.
-The manifest requests `single` root mode; inspect its update support before publishing an update feed.
+The manifest requests `single` root mode; inspect its update support before publishing an update.

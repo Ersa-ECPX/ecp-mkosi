@@ -1,6 +1,6 @@
 # Secure Boot
 
-Every boot component is signed, so the firmware can refuse anything that was not signed with the platform's key.
+Every boot component is signed, so the firmware can refuse anything that was not signed with the platform's key. This page is the short reference; the [Signing guide](../guide/signing.md) explains the whole chain, test and release keys, and how a machine comes to trust the key.
 
 ## Signing
 

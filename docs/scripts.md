@@ -119,7 +119,7 @@ image do so read-only (`snapshot=on`) unless they say otherwise.
 
 | Script | What it does |
 | --- | --- |
-| `build-wiki [OUTPUT] [--cname DOMAIN]` | Builds one self-contained HTML wiki (default `docs/wiki/index.html`) from the Markdown under `docs/` and `foundation/README.md`: sidebar, search, light and dark themes, no external fonts or scripts. What is included and how it is grouped comes from `docs/wiki.json`; any page it does not mention goes under "Other" so nothing is silently dropped. It is generated: edit the Markdown and run it again. |
+| `docs-site` (a project, not a script: `bun run build` inside it) | Builds the documentation site on the Ersa web UI from the Markdown under `docs/` and `foundation/README.md`. What is included and how it is grouped comes from `docs/wiki.json`. See [Building and testing](features/building-and-testing.md). |
 | `make-wordmark FONT.ttf [OUTDIR]` | Draws the "ersa.compute" wordmark as outlines in Inter Tight (an SVG that needs no font), light and dark variants. Needs `fonttools` and `uharfbuzz`. Default output folder `foundation/foundation_deck`. |
 
 ## Environment variables

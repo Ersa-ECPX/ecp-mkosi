@@ -42,7 +42,7 @@ The full order of layers is in the [device model](device-model.md).
 | `splash` | `true` to include the boot splash in the initrd |
 | `tries` | UEFI: boot attempts before a slot is skipped (written to the file name and to `etc/kernel/tries`) |
 | `secure_boot` | UEFI: sign systemd-boot and every UKI with the Secure Boot key |
-| `dtb`, `dtb_budget_bytes`, `ram_window_bytes`, `partition_bytes`, `files_max_bytes` | lk2nd phones: device tree and memory limits of the boot window |
+| `dtb`, `dtb_budget_bytes`, `ram_window_bytes`, `kernel_image_format`, `partition_bytes`, `files_max_bytes` | lk2nd phones: device tree and memory limits of the boot window; `kernel_image_format` (`arm64-image`) says how the memory the kernel needs is read from its image |
 
 ## `[layout]` [`layout.kind`]
 

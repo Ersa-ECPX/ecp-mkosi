@@ -16,19 +16,7 @@ scripts/build x86-64 --profile installer    # installer medium (also builds its 
 moves the scratch space (default `/tmp/ecp-work`, about 15 GiB). Charon builds the Foundation RPMs before the installer;
 image packages come from the local repository `mkosi.packages/` plus openSUSE.
 
-| Script | What it does |
-| --- | --- |
-| `build-branding`, `build-splash-package`, `make-wordmark` | render logos, wallpapers, splash PNGs and the wordmark ([branding sources](../branding.md)) |
-| `build-foundation-package` | build the foundation RPMs into `mkosi.packages/` (runs the tests) |
-| `build-rpms` | build the compiled RPMs in a Tumbleweed container |
-| `build-installer-sysext` | build the installer as a labelled system extension |
-| `release`, `make-update-archive` | publish images and build the update archive ([updates](updates.md)) |
-| `serve-update` | local HTTP server to test an update from a QEMU guest |
-| `qemu-smoke`, `qemu-try` | boot smoke test; run the installer or installed disk by hand |
-| `qemu-uefi-test`, `qemu-fallback-test`, `qemu-secureboot-test`, `qemu-verity-test` | boot-splash variable, failed-update fallback, Secure Boot and dm-verity checks in QEMU with OVMF |
-| `test-bundles-container` | run the repository and bundle code against live repositories in a container |
-| `build-wiki` | build the documentation as one self-contained HTML page |
-| `clean` | remove outputs and scratch space |
+Every script and tool, with its arguments, is listed in [Scripts and tools](../scripts.md); the [Building](../guide/building.md) guide has the diagrams, the layers and the profiles. This page keeps the details of one build, the failures you may meet, and the tests.
 
 ## The build, step by step
 
@@ -100,7 +88,7 @@ scripts/charon build pc-x86-64 --dry-run   # rendered file list and final mkosi 
 
 ```
 cd foundation
-python3 -m unittest discover -s tests          # 648 tests, about two minutes, 53 skipped on this machine
+python3 -m unittest discover -s tests          # 871 tests, about three minutes, 80 skipped on this machine (2026-12-21)
 env -u WAYLAND_DISPLAY GDK_BACKEND=x11 GSK_RENDERER=cairo ERSA_GUI_TESTS=1 \
     xvfb-run -a python3 -m unittest discover -s tests    # also the window tests
 ```
@@ -124,14 +112,31 @@ Only QEMU and KVM are needed:
 Screenshots in `docs/images/` are real: installer windows captured headless, terminal images captured in QEMU and rendered as
 pictures.
 
-## Publishing the wiki (GitHub Pages)
+## Continuous integration
 
-`docs/` is built by `scripts/build-wiki` (`scripts/build-wiki [OUTPUT]`, default `docs/wiki/index.html`; it writes
-`index.html`, `assets/` and `.nojekyll`, needs no server, `--cname DOMAIN` adds a `CNAME`). `.github/workflows/docs.yml`
-publishes it with GitHub Pages (`https://ersa-ecpx.github.io/ecp-mkosi/`) when `docs/` changes on `main`. **It has not run:** it
-needs Settings > Pages > Source "GitHub Actions" once, and the workflow pushed. A second copy is on the packages site
-(`https://pkgs-compute.ersa.dev/wiki/`), built by the workflow in the `packages` repository when a release is published, so the
-two can differ.
+| Workflow | When | What |
+| --- | --- | --- |
+| `ci.yml` | every push and pull request | Charon's unit tests, `ruff` and `shellcheck` |
+| `docs.yml` | a push to `main` that changes the docs | builds and publishes the documentation site |
+| `build-image.yml` | by hand (Actions tab, choose the device and profile) and every Monday | builds a whole image on a GitHub runner as root through `sudo` (SELinux labelling needs root), signed with the committed test keys, and keeps the manifest, checksums and the compressed disk image for seven days |
+
+`build-image.yml` moves the scratch space to the runner's `/mnt` disk (`ECP_WORK_DIR`), because a build needs about 15 GiB and the root disk has about 14 GB free. Its images are for checking that the platform still builds, never for release: a release is built with your own keys by `scripts/release`. **It has not run yet**; the likeliest first failures are a missing host package (mkosi needs `zypper` to bootstrap the openSUSE tools tree) or running out of disk, and booting the result in QEMU is not part of it (`tests/integration/qemu/` does that locally).
+
+## The documentation site
+
+`docs-site/` is a React app on the Ersa web UI (the same sidebar, Ctrl K menu and light/dark themes as the other Ersa web apps). `docs-site/scripts/generate.ts` reads the Markdown under `docs/` and `foundation/README.md`, grouped by `docs/wiki.json` (any page the file does not mention goes under "Other", and a page it lists that is missing is an error). Links between pages become routes, a link to anything else (a source file, say) is shown as plain text, raw HTML in the Markdown is shown, not run, and the Mermaid diagrams are drawn in the browser. `scripts/charon wiki` refreshes `docs/ports/` from the device manifests first.
+
+**The UI is fetched, not linked.** `docs-site/scripts/fetch-ui.ts` downloads the components and tokens from the registry `ui.ersa.dev/r/` into `src/ersa-ui/` (git-ignored), and checks each file against the SHA-256 in `docs-site/ersa-ui.lock.json`. If the registry changed, the build fails; review the change and run `bun run ui:update` to pin the new files. `ERSA_UI_SOURCE=<ersa-web>/packages/ui/src` copies from a local checkout instead, unpinned, for working on the UI itself.
+
+```
+cd docs-site
+bun install
+bun run dev        # http://127.0.0.1:5174
+bun run build      # dist/: static files; the pages use #/ routes, so any static host works, also a file:// URL
+bun test           # the generator and the UI fetch: links, tables, pictures, raw HTML, a missing page, a changed registry
+```
+
+`.github/workflows/docs.yml` builds it on a push to `main` that changes `docs/` or `docs-site/` and publishes it with GitHub Pages (Settings > Pages > Source "GitHub Actions", once). **It has not run yet.** Search covers the page titles, their headings and the start of each page, not the full text. The packages repository's `pages.yml` still calls the old generator for `pkgs-compute.ersa.dev/wiki/`; that step must go or point at this site.
 
 ## Limits
 
