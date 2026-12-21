@@ -24,7 +24,7 @@ else
 fi
 dir="$(cd "$dir" && pwd -P)"
 kind=release
-[[ ! -e "$dir/TEST-KEYS" ]] || kind=test
+[[ ! -e "$dir/TEST-KEYS" ]] || kind="test"
 case "${1:-}" in
   --kind) echo "$kind" ;;
   "") echo "$dir" ;;

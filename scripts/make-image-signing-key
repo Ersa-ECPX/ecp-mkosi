@@ -1,4 +1,0 @@
-#!/bin/sh
-# Compatibility entry point for foundation's signing-key tests.
-cd "$(dirname "$0")/.." || exit 1
-exec tools/keys/make-image-signing-key "$@"

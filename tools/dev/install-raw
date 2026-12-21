@@ -8,7 +8,8 @@ image="$2"
 disk="$3"
 [[ -f "$image" && -b "$disk" ]] || { echo 'image or block device missing' >&2; exit 1; }
 [[ "$(id -u)" -eq 0 ]] || { echo 'run as root' >&2; exit 1; }
-if lsblk -nrpo MOUNTPOINT "$disk" | grep -q '[^[:space:]]'; then
+mounted="$(lsblk -nrpo MOUNTPOINT "$disk")"
+if [[ -n "${mounted//[[:space:]]/}" ]]; then
   echo 'target or its partitions are mounted' >&2
   exit 1
 fi

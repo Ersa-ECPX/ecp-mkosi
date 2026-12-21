@@ -1,6 +1,0 @@
-#!/usr/bin/env python3
-"""Compatibility entry point for foundation's archive integration tests."""
-from pathlib import Path
-import runpy
-
-runpy.run_path(str(Path(__file__).resolve().parents[1] / "tools/release/make-update-archive"), run_name="__main__")

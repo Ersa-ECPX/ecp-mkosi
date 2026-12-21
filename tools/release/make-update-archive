@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Make an update archive that `foundation update install` reads, from the output of the `root` profile.
 
-    scripts/build x86-64 --profile root
-    tools/release/make-update-archive 0.2.0 --device pc-x86-64   # signed with the selected update key
-    ECP_SIGN_KEY=<key id> tools/release/make-update-archive 0.2.0 --device pc-x86-64 # use your own GPG key
+    scripts/build DEVICE --profile root
+    tools/release/make-update-archive 0.2.0 --device DEVICE   # signed with the selected update key
+    ECP_SIGN_KEY=<key id> tools/release/make-update-archive 0.2.0 --device DEVICE # use your own GPG key
 
 Reads  out/<device>/root/ecp_<version>.root-x86-64.raw[.zst]         (the root filesystem, EROFS)
        out/<device>/root/ecp_<version>.root-x86-64-verity.raw[.zst]  (its dm-verity hash tree: mkosi's own name for it)

@@ -107,7 +107,7 @@ notes="Early preview of the Ersa Compute Platform ${version}. Tested in virtual 
 - ${installer_name}: the installer medium (boot it in a VM, or write it to a USB drive).
 - ${archive_name}: an update for an installed system: \`foundation update install FILE\`${how}.
 - Files larger than 2 GiB are split: \`cat FILE.partNN... | zstd -d > image.raw\`.
-Check downloads against SHA256SUMS (the merged file has a line there too: \`sha256sum -c SHA256SUMS --ignore-missing\`)${sign[@]:+, and SHA256SUMS against its signature SHA256SUMS.asc: \`gpg --verify SHA256SUMS.asc SHA256SUMS\`, with the Ersa image update key (fingerprint 3E08941D813471EA2EA509A2245AECF0314C00D5)}."
+Check downloads against SHA256SUMS (the merged file has a line there too: \`sha256sum -c SHA256SUMS --ignore-missing\`)${sign[*]:+, and SHA256SUMS against its signature SHA256SUMS.asc: \`gpg --verify SHA256SUMS.asc SHA256SUMS\`, with the Ersa image update key (fingerprint 3E08941D813471EA2EA509A2245AECF0314C00D5)}."
 # The release is created empty and the files are uploaded one by one, each retried: a 1.7 GB request on a slow connection can be
 # closed by GitHub for inactivity ("HTTP 408"), and one failed file must not lose the others.
 log "Creating GitHub release $tag"
