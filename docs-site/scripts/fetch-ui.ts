@@ -56,7 +56,7 @@ export async function fetchUi(options: Options = {}) {
 /** Copies the same files from a local ersa-web checkout (packages/ui/src), under the names the registry gives them. */
 export function copyLocal(source: string, dir = join(HERE, "src/ersa-ui")) {
   mkdirSync(dir, { recursive: true });
-  for (const [from, to] of [["index.tsx", "ersa.tsx"], ["shell.tsx", "shell.tsx"], ["icons.tsx", "icons.tsx"], ["tokens.css", "ersa-tokens.css"]]) copyFileSync(join(source, from), join(dir, to));
+  for (const [from, to] of [["index.tsx", "ersa.tsx"], ["shell.tsx", "shell.tsx"], ["docs.tsx", "docs.tsx"], ["icons.tsx", "icons.tsx"], ["tokens.css", "ersa-tokens.css"]]) copyFileSync(join(source, from), join(dir, to));
 }
 
 if (import.meta.main) {
