@@ -58,37 +58,22 @@ key). The system trusts a key whose public half is in `/usr/share/foundation/key
 committed (`foundation/data/keys/ersa-image-*.asc`). Tested: good signature, changed manifest, untrusted, expired and revoked keys,
 garbage signatures, key change. Not tested: verification by an installed system using the key shipped in its image.
 
-## Fallback test: passed (2026-11-26)
+## Fallback
 
-`tests/integration/qemu/qemu-fallback-test --archive FILE` installs from the installer medium, installs an update, overwrites the start of the new
-slot's root, then boots until a boot reports; a boot that does not report in 200 s is killed, as a power cycle would. With a
-newer update whose root image differs from the installed one it passed: the new entry was tried three times and did not start,
-the fourth boot was the original system, marked good, and the broken entry was not the default (ESP: `ecp_1.0.2+0-3.efi`).
-The first version of the update code pinned the new entry as the default, so systemd-boot kept booting it with no tries left and
-the machine never came back; the update now chooses the new entry for one start (`bootctl set-oneshot`), and
-`ecp-pin-default.service` pins a system as the default only after a good boot. `slot boot X` without `--once` still pins.
-Not covered: a hung initrd does not reboot by itself (nothing in the image resets the machine; the test kills the VM, as a power cut
-would), and a system installed before this change may have an old entry pinned.
+A new slot is tried three times (boot counting). If it never reports good, the loader starts the previous system and the broken entry is not the default. `foundation update install` chooses the new entry for one start (`bootctl set-oneshot`); `ecp-pin-default.service` pins a system as default only after a good boot (`slot boot X` without `--once` pins at once).
 
-Same image twice: a slot is named by its root hash, so the same image cannot also go into a second slot (the two would have one
-name and the boot entries could not be told apart). The update refuses that and says where the image is; reinstalling into the
-slot that holds it, to repair it, is allowed.
+`tests/integration/qemu/qemu-fallback-test --archive FILE` checks it in QEMU: it corrupts the new slot's root and expects the original system back after three failed tries.
 
-## Restarting by itself
+The same image cannot go into a second slot (slots are named by root hash); the update refuses it. Reinstalling into the slot that holds it is allowed.
 
-A start that fails or hangs must not wait for someone to power-cycle the computer. Built (the files are checked by unit tests; **not
-yet run in QEMU**: it needs an image built after this change, then `tests/integration/qemu/qemu-fallback-test --self-reboot`):
+### Restarting by itself
 
-- the kernel command line has `panic=10`: a kernel panic (for example no root) restarts the computer after 10 s;
-- on a boot that is on trial (the entry still carries its try counter), reaching the emergency target restarts the computer, in the
-  initrd and in the system (`ecp-trial-reboot.service`); a blessed system that drops to emergency stays there;
-- a boot that is on trial and not confirmed good within 15 minutes is restarted (`ecp-trial-boot-timeout.service`), which covers a unit
-  that hangs without failing;
-- systemd feeds the hardware watchdog every 30 s if the computer has one (`RuntimeWatchdogSec=30s`, system and initrd).
+- `panic=10` on the kernel command line.
+- On a trial boot, the emergency target restarts the machine (`ecp-trial-reboot.service`, in the initrd and the system).
+- A trial boot not confirmed good within 15 minutes restarts (`ecp-trial-boot-timeout.service`).
+- systemd feeds the hardware watchdog every 30 s (`RuntimeWatchdogSec=30s`).
 
-Each restart uses one of the three tries; after the last, the loader starts the system that worked. Not covered: a hang inside the
-kernel or the firmware before systemd starts (only a watchdog the firmware already armed helps), and a system that was already
-blessed and later hangs (the watchdog restarts it, nothing rolls it back).
+Each restart uses one try. Not covered: a hang in the kernel or firmware before systemd starts, and an already-blessed system that later hangs (the watchdog restarts it; nothing rolls it back). Unit-tested; not yet run in QEMU (`qemu-fallback-test --self-reboot`).
 
 ## Not built
 
