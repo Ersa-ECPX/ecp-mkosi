@@ -7,7 +7,7 @@ system is `foundation update`; the two share one archive format.
 | --- | --- | --- |
 | One PC, by hand | installer medium, then `foundation deploy` | [One machine](#one-machine) |
 | A batch of PCs | the same medium with a preseed file, then updates over the feed | [Many machines](#many-machines) |
-| A virtual machine | `scripts/qemu-try`, or the raw disk image | [Virtual machines](#virtual-machines) |
+| A virtual machine | `tests/integration/qemu/qemu-try`, or the raw disk image | [Virtual machines](#virtual-machines) |
 | A phone (Redmi 5) | `charon deliver`, then `fastboot` | [A phone](#a-phone) |
 | Already installed | `foundation update install` | [Updating](#updating) |
 
@@ -86,18 +86,18 @@ and reporting their state is in [devices and diagnostics](../devices-and-telemet
 ## Virtual machines
 
 ```
-scripts/qemu-try install      # boot the newest installer medium with a blank 40 GiB disk
-scripts/qemu-try boot         # boot the installed disk
-scripts/qemu-try reset        # erase the disk and the firmware variables
+tests/integration/qemu/qemu-try install      # boot the newest installer medium with a blank 40 GiB disk
+tests/integration/qemu/qemu-try boot         # boot the installed disk
+tests/integration/qemu/qemu-try reset        # erase the disk and the firmware variables
 ```
 
-The guest reaches the host at `10.0.2.2`; `scripts/serve-update` serves an update to it ([OTA test](../ota-test.md)). The raw disk image
-(`out/<device>/image/ecp_<version>.raw`) boots directly in QEMU; `scripts/install-raw --erase IMAGE /dev/DISK` writes one to a real disk,
+The guest reaches the host at `10.0.2.2`; `tools/dev/serve-update` serves an update to it ([OTA test](../ota-test.md)). The raw disk image
+(`out/<device>/image/ecp_<version>.raw`) boots directly in QEMU; `tools/dev/install-raw --erase IMAGE /dev/DISK` writes one to a real disk,
 which is for development, not for installs (it does not set up first-boot state the way deploy does).
 
-## A phone
+## A phone (planned)
 
-Phones do not use the installer or an update archive. A bundle of files is flashed with `fastboot`.
+Phones do not use the installer or an update archive. A bundle of files would be flashed with `fastboot` after a signed boot-image provider is implemented. Charon currently refuses the Redmi 5 OS build because its lk2nd path cannot sign the boot image.
 
 ```mermaid
 flowchart LR

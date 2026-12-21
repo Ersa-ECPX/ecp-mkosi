@@ -19,7 +19,7 @@ POSIX bracket classes translated; unreadable entries skipped and counted) and se
 directory and symlink for the path it will have when merged onto `/`. A path with no label in the policy is an error. Used by:
 
 - bundles ([repositories and bundles](repositories-and-bundles.md)) and compat RPMs ([system extensions](system-extensions.md));
-- the installer sysext (`scripts/build-installer-sysext` writes the labels into the EROFS image).
+- the installer sysext (`tools/build/build-installer-sysext` writes the labels into the EROFS image).
 
 `foundation deploy` and the image build write labels as extended attributes offline, so no policy needs to be loaded: the data
 volume's `/etc` overlay directories and the locale and time-zone files. A `home-relabel` unit relabels `/home`.

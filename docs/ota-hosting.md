@@ -1,36 +1,40 @@
-# Where to host updates
+# Where updates are hosted
 
-**Today: GitHub Releases.** The default `ota.url` is `https://github.com/Ersa-ECPX/ecp-mkosi/releases/download/updates`. The feed `latest-x86_64.json` is a file on a fixed
-release named `updates`; the archive it names is the update of the versioned release `v<version>`. After publishing a release (not a
-draft), publish the feed for it:
+Updates are served by the Ersa updater, `https://updates.ersa.dev` (the `ersa-updater-api` project: one Cloudflare Worker with a private
+R2 bucket and a D1 database). The default `ota.url` is `https://updates.ersa.dev/api/ota`.
 
-```sh
-scripts/release 0.1.2 --no-build --sign --draft     # then publish the draft on GitHub
-scripts/publish-feed 0.1.2                          # creates the release "updates" the first time; --dry-run shows the feed
+A machine reads one feed, `<ota.url>/<ota.ring>/latest/<arch>`, for example `https://updates.ersa.dev/api/ota/stable/latest/x86_64`:
+
+```json
+{ "version": "1.0.4", "arch": "x86_64", "file": "/api/ota/stable/ecp_1.0.4-pc-x86-64.tar.zst?e=...&t=...", "size": 1900000000, "sha256": "..." }
 ```
 
-Until the first `publish-feed`, the address answers 404 and the update window says it cannot reach the update source. The feed is
-not signed (the archive is). Anyone who can edit the release `updates` can point machines at a different archive, which the signature
-check then rejects. They can also offer an older signed version; an install refuses it without `--force`, but the automatic check never offers one.
-The rest of this page compares other places to host.
+`ota.ring` (default `stable`) is the stream of releases a machine follows (`stable`, `testing`, ...). A release is registered once and
+then promoted to a ring; rings are managed in the updater's dashboard. The `file` carries a short-lived download token.
 
-A host needs only plain HTTPS downloads at a stable URL: `latest-<arch>.json` and one archive per version
-(`ecp_<version>-pc-x86-64.tar.zst`, about 1.9 GB compressed). Check current prices and limits before choosing.
+## Publishing
 
-| Option | Notes |
-| --- | --- |
-| Local server (`scripts/serve-update`) | testing; no TLS; a QEMU guest reaches it at `10.0.2.2` |
-| GitHub Releases | free; 2 GiB per file, which the image will outgrow |
-| Object storage with a custom domain (Cloudflare R2, Backblaze B2) | no or low egress fees; the likely real service |
-| A small VPS with Caddy or nginx | full control, you run it |
-| SourceForge, openSUSE mirrors/OBS | not suitable |
+Build and sign on your own machine, then give the archive to the updater:
 
-## Whatever you choose
+```sh
+scripts/release 1.0.4 --no-build --sign --draft         # or just: tools/release/make-update-archive 1.0.4 --device pc-x86-64
+cd ../ersa-updater-api && bun run publish-release --archive ../ecp-mkosi/dist/update/ecp_1.0.4-pc-x86-64.tar.zst
+```
 
-- **Serve it from a domain you control** (for example `updates.<your-domain>`, a CNAME to the
-  backend), and use that URL everywhere. Then the storage can change later without
-  touching a single installed machine.
-- Sign each archive (`scripts/make-update-archive --sign`) with the image-update key kept **outside** this repository; the public key
-  ships in the image (`/usr/share/foundation/keys/`). Without it, an install needs `--unsigned`, which is for tests only.
-- Keep old versions for a while: a machine that is several versions behind can still reach the
-  newest one, because each update is a full image.
+That uploads the archive to the private bucket and registers it as a **draft**. Nothing is offered to a machine until a release
+manager promotes it to a ring in the dashboard (the person who registered it cannot approve it unless they are an administrator).
+Roles, the second factor and the cost rules are in the updater's README.
+
+## Trust
+
+The feed is not signed; each archive is. `tools/release/make-update-archive` signs the manifest with the image-update key kept
+**outside** this repository, and the public key ships in the image (`/usr/share/foundation/keys/`). Anyone who could change the feed could
+at worst point a machine at a different archive, which the signature check rejects, or offer an older signed version, which an install
+refuses without `--force` and the automatic check never offers. Keep old versions for a while: each update is a full image, so a machine
+several versions behind can still reach the newest.
+
+## Without the updater
+
+A machine can follow any server that answers `<ota.url>/<ota.ring>/latest/<arch>` with the JSON above and serves the archive it names
+(plain `http` is accepted only from this machine or a private network). `tools/dev/serve-update` serves a directory for tests; put the feed
+at `stable/latest/<arch>` in it.

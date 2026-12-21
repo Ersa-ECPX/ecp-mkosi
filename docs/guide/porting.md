@@ -100,7 +100,7 @@ The kernel is an RPM in the `packages` repository, never an APK or a file in thi
 
 The Redmi 5's `packages/recipes/kernel/kernel-msm8953/kernel-msm8953.spec` is the model: pinned commit, `%global cross 1` so `build-rpms` cross-builds
 it on the host with `make LLVM=1` instead of under emulation, the postmarketOS configuration for the SoC, and a check that the module
-directory matches `make kernelrelease`. Build it with `scripts/build-rpms --device <codename> kernel-<name>`.
+directory matches `make kernelrelease`. Build it with `tools/build/build-rpms --device <codename> kernel-<name>`.
 
 Firmware is a package too, licence-checked, and binary firmware is never committed to this repository (the Redmi 5's firmware package is
 built from a private checkout). Firmware that lives in the device's own partitions is loaded from there at boot by units in the platform
@@ -214,7 +214,7 @@ What the first port taught, so the next is quicker:
 ## Checklist
 
 - [ ] `devices/<codename>/device.toml` filled from the device, `scripts/charon plan` clean
-- [ ] kernel and firmware as RPMs in `packages`, built with `scripts/build-rpms --device <codename>`
+- [ ] kernel and firmware as RPMs in `packages`, built with `tools/build/build-rpms --device <codename>`
 - [ ] platform layer if the SoC is new; `scripts/build <codename> --dry-run` read
 - [ ] built with the root profile; the bundle or image made; first boot with the debug console
 - [ ] each `[validated]` check set only for a named hardware test

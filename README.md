@@ -18,8 +18,8 @@ update, signed archives on a signed boot. Not a released installer yet.
 | [`foundation`](https://github.com/Ersa-ECPX/foundation) | `foundation` CLI, `foundationd`, the graphical installer, the D-Bus contract, tests |
 | [`packages`](https://github.com/Ersa-ECPX/packages) | RPM specs and small package sources, the RPM repository workflow |
 
-`scripts/build` runs Charon preparation, which clones what is missing: `foundation/`, `packages/` (git-ignored checkouts) and
-Existing checkouts are never touched (`ECP_UPDATE=1` fast-forwards them). The compiled packages' sources are fetched by `scripts/build-rpms` from what each spec pins, into `.sources/` (git-ignored). The
+`ersa.dependencies` lists the source repositories and their checkout paths. Charon clones missing checkouts before a build;
+existing checkouts are left alone (`ECP_UPDATE=1` fast-forwards them). The compiled packages' sources are fetched by `tools/build/build-rpms` from what each spec pins, into `.sources/` (git-ignored). The
 packages repository's RPMs are not consumed by the image build: packages are compiled locally from the cloned sources.
 
 ## Build
@@ -28,17 +28,16 @@ Needs Linux with sudo (the mkosi step runs as root to write SELinux labels), sys
 28 GiB of sparse disk for an image plus caches, and **mkosi 27.1** from its Git tag (`scripts/build` rejects other versions):
 `pipx install 'git+https://github.com/systemd/mkosi.git@v27.1'`. The tools tree is Tumbleweed (`ToolsTreeDistribution=opensuse`);
 a Fedora tools tree stalled on `perl` and rejected Tumbleweed signatures. Scratch space is `/tmp/ecp-work` (`ECP_WORK_DIR`, about
-15 GiB). `scripts/build-podman` runs mkosi in a privileged Fedora container instead (use only with a trusted checkout).
+15 GiB).
 
 ```sh
 scripts/build pc-x86-64                           # the A/B disk, out/pc-x86-64/image/ecp_<version>.raw (`scripts/build x86-64` is the same)
 scripts/build x86-64 --profile installer          # the installer medium
 scripts/build x86-64 --profile root --image-version 0.2.0    # the payload of an update
-scripts/make-update-archive 0.2.0 [--sign]        # dist/update/ecp_0.2.0-pc-x86-64.tar.zst
+tools/release/make-update-archive 0.2.0 --device pc-x86-64   # signed update archive in dist/update/
 ```
 
-Signing: builds use the public test keys in `build/security/testkeys` unless `ECP_SECURITY_DIR` is set or `build/security/release` exists; a release
-refuses the test keys ([build/security/README.md](build/security/README.md)). Updates are signed by default.
+Signing: builds use `build/security/release` when it exists, otherwise the public test keys in `build/security/testkeys` (`ECP_SECURITY_DIR` explicitly selects another directory). Missing keys fail the build; update archives are always signed. A release refuses test keys ([build/security/README.md](build/security/README.md)).
 
 Targets: `x86-64` (UEFI x86_64) and `arm64` (ARMv8-A, not tested). The image uses SELinux (targeted policy, relabelled at build)
 and the Tumbleweed OSS repository, so two builds on different days differ; the manifest and checksum identify one build but do
@@ -58,20 +57,19 @@ ESP 1 GiB, recovery 1 GiB (reserved), root slot a and b (8 GiB EROFS each, each 
 ## Releases
 
 `scripts/release 0.2.0` builds the installer and the update and uploads them to a GitHub release (`--draft`, `--no-build`,
-`--sign`). Images are zstd-compressed and split into `.partNN` files above GitHub's 2 GiB limit. `scripts/publish-feed 0.2.0`
-publishes the update feed. A release refuses the development Secure Boot key. Releases are pre-releases; install an unsigned
+`--sign`). Images are zstd-compressed and split into `.partNN` files above GitHub's 2 GiB limit. The update archive is registered with the Ersa updater (`bun run publish-release` in `ersa-updater-api`). A release refuses the development Secure Boot key. Releases are pre-releases; install an unsigned
 update with `foundation update install FILE --unsigned` (developer mode must be on). See [updates](docs/features/updates.md), [hosting](docs/ota-hosting.md).
 
 ## Tests
 
 ```sh
 ECP_MKOSI_DIR=$PWD python3 -m unittest discover -s foundation/tests     # about 600 tests; some need this repository
-scripts/qemu-smoke [IMAGE]                                               # boots an image, checks it came up healthy
-scripts/qemu-verity-test --image DISK                                    # verity root; a changed block refuses to boot
-scripts/qemu-secureboot-test --image DISK --uki UKI                      # Secure Boot enforcement (throwaway key)
-scripts/qemu-fallback-test --archive NEWER-UPDATE.tar.zst                # install, update, break the new slot, fall back (see its header)
-scripts/qemu-try install|boot|reset                                  # try the system by hand in a QEMU window (blank disk, installer medium)
-scripts/qemu-datadisk-test --disk DISK.raw                        # /var and /home come from the booted disk even next to another ECP disk
+tests/integration/qemu/qemu-smoke [IMAGE]                                               # boots an image, checks it came up healthy
+tests/integration/qemu/qemu-verity-test --image DISK                                    # verity root; a changed block refuses to boot
+tests/integration/qemu/qemu-secureboot-test --image DISK --uki UKI                      # Secure Boot enforcement (throwaway key)
+tests/integration/qemu/qemu-fallback-test --archive NEWER-UPDATE.tar.zst                # install, update, break the new slot, fall back (see its header)
+tests/integration/qemu/qemu-try install|boot|reset                                  # try the system by hand in a QEMU window (blank disk, installer medium)
+tests/integration/qemu/qemu-datadisk-test --disk DISK.raw                        # /var and /home come from the booted disk even next to another ECP disk
 ```
 
 The QEMU tests need `qemu-system-x86_64`, OVMF and e2fsprogs; they use KVM when available. The disk tests take an installed
@@ -80,7 +78,7 @@ disk (not the installer medium). More: [building and testing](docs/features/buil
 ## Installing
 
 Use the graphical installer or `foundation deploy install DISK` from the installer medium ([installer](docs/features/installer-app.md),
-[deploy](docs/features/deploy.md)); both erase the whole disk. `scripts/install-raw --erase IMAGE /dev/DISK` writes a complete
+[deploy](docs/features/deploy.md)); both erase the whole disk. `tools/dev/install-raw --erase IMAGE /dev/DISK` writes a complete
 image to a dedicated disk and is untested on real hardware. Anaconda cannot consume this GPT image and would install a different
 boot stack, so there is no Anaconda path.
 
@@ -90,5 +88,5 @@ boot stack, so there is no Anaconda path.
 [foundation/README.md](https://github.com/Ersa-ECPX/foundation/blob/main/README.md) and [docs/foundationd.md](docs/foundationd.md).
 The package list is `mkosi.conf` and `mkosi.conf.d/`. Applications are Flatpaks (`foundation apps install`); other RPMs are system
 extensions (`foundation compat install`). `ersa-bluetooth` and `ersa-dialer` (calls from the desktop through a paired phone) are
-built in a Tumbleweed container by `scripts/build-rpms`; no pairing or call flow has been tested against a real phone and
+built in a Tumbleweed container by `tools/build/build-rpms`; no pairing or call flow has been tested against a real phone and
 `ersa-bluetooth` has no license file yet.

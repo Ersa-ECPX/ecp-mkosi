@@ -24,9 +24,9 @@ machine and slot, which is what lets signed kernel images be copied unchanged by
 
 ```
 scripts/build x86-64                 # the A/B disk
-scripts/qemu-verity-test             # intact: verity root, labels, UUIDs = hash halves; tampered copy: refuses to boot
+tests/integration/qemu/qemu-verity-test             # intact: verity root, labels, UUIDs = hash halves; tampered copy: refuses to boot
 ```
 
 ## Tested
 
-The only layout. An installed 1.0.0 disk boots with a verity root, and a copy with one changed root block does not start; the log names dm-verity (`scripts/qemu-verity-test`, 9/9, QEMU, 2026-11-25). Not tested on real hardware.
+The only layout. An installed 1.0.0 disk boots with a verity root, and a copy with one changed root block does not start; the log names dm-verity (`tests/integration/qemu/qemu-verity-test`, 9/9, QEMU, 2026-11-25). Not tested on real hardware.

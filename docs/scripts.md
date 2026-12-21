@@ -1,12 +1,13 @@
 # Scripts
 
-Everything in `scripts/`, what it does, how to run it and what it needs. Run all of them from the repository root. This page
-is written from the scripts' own header comments; where a script says it was not run, so does this page. The first section is
-the answer to the question people ask most.
+Start with `scripts/build DEVICE` for an image, `scripts/charon test DEVICE SUITE` for a device's QEMU checks, and
+`scripts/release VERSION` for a release. The individual jobs live in `tools/build/`, `tools/release/`, `tools/keys/`, and
+`tools/dev/`; integration checks live in `tests/integration/`. Run commands from the repository root. See
+[`tools/README.md`](../tools/README.md) for the folder map. The first section below shows the common local update workflow.
 
 ## Serving an update to a test machine
 
-An update is one archive (`ecp_<version>-pc-x86-64.tar.zst`) plus a small feed file (`latest-x86_64.json`) that says it exists.
+An update is one archive (`ecp_<version>-pc-x86-64.tar.zst`); the Ersa updater serves the feed that says it exists.
 
 1. **Build the root image with a version higher than the installed one** (an older or equal version is refused without `--force`):
 
@@ -17,16 +18,15 @@ An update is one archive (`ecp_<version>-pc-x86-64.tar.zst`) plus a small feed f
 2. **Pack it:**
 
    ```
-   scripts/make-update-archive 1.0.3             # signed with the keys of scripts/security-dir
-   scripts/make-update-archive 1.0.3 --no-sign   # unsigned
+   tools/release/make-update-archive 1.0.3 --device pc-x86-64   # signed with the selected update key
    ```
 
-   This writes `dist/update/ecp_1.0.3-pc-x86-64.tar.zst` and `dist/update/latest-x86_64.json`.
+   This writes `dist/update/ecp_1.0.3-pc-x86-64.tar.zst`.
 
 3. **Serve the folder** on the host's loopback (a QEMU guest on the default network sees it as `10.0.2.2`):
 
    ```
-   scripts/serve-update dist/update 8000
+   tools/dev/serve-update dist/update 8000
    ```
 
 4. **In the guest**, either install the archive directly:
@@ -43,12 +43,11 @@ An update is one archive (`ecp_<version>-pc-x86-64.tar.zst`) plus a small feed f
    foundation update check
    ```
 
-**Signed or not.** A signed archive installs only if the system trusts the signing key. A build made with the public test keys
-(the default, see `security-dir`) trusts the public test update key, so an archive signed with those installs without any flag. An
-unsigned archive (`--no-sign`) needs `foundation config set system.developer_mode true` and `--unsigned`. Plain `http` is
+**Signing.** An archive installs only if the system trusts its signing key. A build made with the public test keys
+(when release keys are unavailable, see `security-dir`) trusts the test update key, so an archive signed with those installs without any flag. Plain `http` is
 accepted only from this machine or a private network; anything on the internet must be `https`.
 
-**For real use** the archive goes to a GitHub release and the feed is published with `scripts/publish-feed` (see below, and
+**For real use** the archive is published to the Ersa updater (`bun run publish-release` in `ersa-updater-api`, see
 [ota-hosting](ota-hosting.md)). `serve-update` has no TLS, no authentication and no range requests: it is for tests.
 
 ## Building
@@ -56,25 +55,23 @@ accepted only from this machine or a private network; anything on the internet m
 | Script | What it does |
 | --- | --- |
 | `build DEVICE\|ARCH [mkosi args]` | Three-line wrapper for `scripts/charon build`; accepts `--dry-run`, which prints rendered file paths and the final mkosi command without running preparation. Requires mkosi 27.1 for a real build. |
-| `build-podman ARCH` | The same build inside a pinned Fedora 45 container (`Containerfile.build`), for a machine without mkosi. The preparation steps still run on the host. Needs podman. |
 | `charon resolve DEVICE\|ARCH` | Resolves a codename or the manifest default for an architecture; `ECP_DEVICE` overrides that default. |
-| `prepare-build DEVICE` | Wrapper for `charon prepare DEVICE`, used by the optional Podman runner. |
+| `charon prepare DEVICE` | Prepares sources, branding and packages without running mkosi. |
+| `charon dependencies` | Reads `ersa.dependencies`, clones missing source checkouts at their declared paths, and leaves existing checkouts alone. Builds run this automatically. |
 | `charon plan DEVICE [--json]` | Validates a device manifest and checks the selected layout without writing a disk. |
 | `charon render DEVICE` | Renders device settings, zypp sandbox settings and repart files under `out/DEVICE/config/`. Generated files are not committed. |
-| `charon payload [--device DEVICE\|ARCH] VERSION [--field NAME]` | Prints the release file names of a device (update archive, feed, installer, and the `root` profile files they are made from), derived from its architecture and `build.rpm_arch`. With no device, the only disk-image device. `make-update-archive`, `stage-payload`, `publish-feed` and `release` use it, and take `--device` (`stage-payload` a second argument). |
+| `charon payload [--device DEVICE\|ARCH] VERSION [--field NAME]` | Prints the release file names of a device (update archive, installer, and the `root` profile files they are made from), derived from its architecture and `build.rpm_arch`. With no device, the only disk-image device. `make-update-archive`, `stage-payload` and `release` use it, and take `--device` (`stage-payload` a second argument). |
 | `charon deliver DEVICE [--output DIR] [--debug]` | Prepares a fastboot or UUU flash bundle, or identifies a raw disk image. Never writes to hardware. |
 | `charon test --list`, `charon test DEVICE [SUITE] [args]` | Lists enabled QEMU suites or runs one of the existing `qemu-*` scripts for the device. |
 | `charon` first-stage initrd provider | Builds the static busybox first stage from the root image when `boot.initrd` selects it. |
 | `charon` systemd initrd provider | Trims a systemd initrd using the device manifest when `boot.initrd` selects it. |
-| `qemu-first-stage-test DEVICE --kernel IMAGE` | Boots the real root image and boot files of a lk2nd device in QEMU's arm64 virt machine (emulated) and checks that the first stage reaches the real system's systemd. Needs a kernel built from the device's kernel source and configuration plus virtio (the phone's has no virtio transport). Tests the mechanism, not the phone's hardware. |
 | `charon packages DEVICE` | Renders common, architecture, platform, variant and device package fragments under `out/DEVICE/config/`. |
-| `fetch-sources` | Clones `foundation/` and `packages/`, so a fresh clone can build with no other setup. Existing checkouts are never touched (`ECP_UPDATE=1` fast-forwards them); `ECP_GIT_BASE` changes where they are cloned from. It no longer fetches the compiled packages' sources: `build-rpms` does that from each spec. |
 | `build-branding` | Renders the logos from `branding/*.svg` into `mkosi.branding/`, which mkosi overlays on the image (nothing in it is committed). Needs `rsvg-convert`. If an earlier sudo build left the folder owned by root it tells you to remove it. |
 | `build-splash-package` | Builds the Ersa Plymouth boot-splash RPM into `mkosi.packages/`, rendering the logo PNGs from the branding SVG. Needs `rpmbuild` and `rsvg-convert`. |
 | `build-foundation-package` | Builds the pure-Python `foundation`, `foundationd`, `foundation-installer` and `foundation-deck` RPMs from the working tree's `foundation/` (not from git: uncommitted changes are included). Runs the spec's tests; set `ECP_NOCHECK=1` to skip them. Needs `rpmbuild`. |
-| `build-rpms [--device DEVICE] PACKAGE...` | Builds compiled RPMs from `packages/<name>/<name>.spec` in an openSUSE Tumbleweed container, never on the host (a host-linked binary would not run in the image), and puts them in `mkosi.packages/`. Nothing is configured in the script: the spec's `Source0` is the source URL; `%global sha512` makes it a checked download (releases, device firmware); `%global commit` makes it a git export of exactly that commit, fetched by hash into `.sources/<owner>-<repo>` (git-ignored); `ExclusiveArch` selects `rpmbuild --target`. With `--device` the packages are built for that device's architecture (`[build]` in its `device.toml`: a podman platform, run under qemu-user for another architecture; a spec with `%global cross 1`, the kernel, is cross-built on the host instead) and the RPMs go to `mkosi.packages.d/DEVICE`, which only that device's images read. The files next to a spec are its other sources. `ECP_RPM_OUT=DIR` puts the RPMs elsewhere. `prepare-build` runs it for the packages a device needs. |
+| `build-rpms [--device DEVICE] PACKAGE...` | Builds compiled RPMs from pinned specs in `packages/recipes/` inside a Tumbleweed container. The selected device sets the container platform and output folder (`mkosi.packages.d/DEVICE`). Charon runs this for missing device RPMs. Run it directly when developing a package. |
 | `build-installer-sysext [ARCH]` | Builds the installer as a system extension from the `foundation-installer` RPM and stages it for the installer profile. Every file is labelled for SELinux for its merged path. Needs the RPM (`build-foundation-package`), `rpm2cpio`, `cpio`, `mkfs.erofs` and `python3`. Run by `build`. |
-| `stage-payload VERSION` | Stages the operating system for the installer medium: the update archive of the normal image, copied to `mkosi.installer.extra/usr/share/ersa/payload/`. Needs the `root` profile built first. Signs with `ECP_SIGN_KEY` when it is set. Run by `build` for the installer profile. |
+| `stage-payload VERSION` | Stages the signed update archive for the installer medium under `mkosi.installer.extra/usr/share/ersa/payload/`. Needs the `root` profile built first. Charon runs it for the installer profile. |
 | `clean [--all] [-n] [-y] [--force]` | Removes build outputs (`out/*/image`, `out/*/root`, `out/qemu`, and the old `mkosi.output`), generated branding and the scratch and cache folders. `--all` also removes built RPMs, the tools tree and package caches (the next build is much slower). `-n` lists what would go and removes nothing. Only fixed paths are ever removed. Refuses while a build seems to be running unless `--force`. |
 | `install-raw --erase IMAGE.raw /dev/DISK` | Writes an image to a disk with `dd`. Run as root. **Erases the disk.** Refuses a mounted target or one smaller than the image. First-boot setup is then done on the target's console. |
 
@@ -95,10 +92,9 @@ archives) and the package repository key. Compromise of one must not give anothe
 
 | Script | What it does |
 | --- | --- |
-| `make-update-archive VERSION [--no-sign] [--base-url URL]` | Packs the `root` profile's output into the archive `foundation update install` reads, and writes the feed beside it. Signs with the keys of `security-dir`, or with `ECP_SIGN_KEY` for a key in your own GPG keyring. `--base-url` writes the feed's file as an absolute address instead of a name next to the feed. Reads `out/<device>/root/`; writes `dist/update/`. |
+| `make-update-archive VERSION` | Packs the `root` profile's output into the archive `foundation update install` reads and signs it. Uses the keys of `security-dir`, or `ECP_SIGN_KEY` for a key in your own GPG keyring. Reads `out/<device>/root/`; writes `dist/update/`. |
 | `serve-update [DIR] [PORT]` | Serves a folder over plain HTTP on the loopback for a test (defaults `dist`, `8000`). Prints the command to run in the guest. See the first section. |
-| `release VERSION [--draft] [--no-build] [--sign]` | Builds both images and publishes a GitHub release of this repository: the installer medium (split into `.partNN` files over the part limit, since GitHub allows 2 GiB per file), the update archive and `SHA256SUMS`, in `dist/release/<version>/`. Marked as a pre-release. Needs mkosi, `zstd` and an authenticated `gh`. Refuses the public test keys. `--no-build` reuses images already built. |
-| `publish-feed VERSION [--repo OWNER/NAME] [--dry-run]` | Publishes the update feed (`latest-x86_64.json`) to the fixed GitHub release named `updates`, replacing the previous one. Run it after the release `v<version>` is published, not while it is a draft. The default `ota.url` points at it. Needs an authenticated `gh`; `--dry-run` changes nothing. |
+| `release VERSION [--draft] [--no-build] [--sign]` | Builds both images and publishes a GitHub pre-release: the installer medium, signed update archive and `SHA256SUMS` in `dist/release/<version>/`. The update is signed by default; `--sign` also signs `SHA256SUMS`. Needs mkosi, `zstd` and an authenticated `gh`. Refuses the public test keys. `--no-build` reuses images already built. |
 | `release-manifest --version V --base-url URL FILE... --output releases.json` | Adds an image release, with sizes and SHA-256 sums, to the download page's list. Uploads nothing. (The website now reads GitHub releases directly, so this is for hosting somewhere else.) |
 
 ## Trying and testing in QEMU
@@ -116,6 +112,7 @@ image do so read-only (`snapshot=on`) unless they say otherwise.
 | `qemu-fallback-test --archive FILE [--installer IMG]` | Installs from the installer medium, installs an update, breaks it, and checks boot counting falls back to the system that worked. The archive must be newer than the installer's and differ in its root image. About 20 minutes. |
 | `qemu-secureboot-test [--image IMG] [--uki UKI]` | Boots under enforced Secure Boot: must boot what our key signed and refuse an unsigned image, another key's, a tampered one and an unsigned loader. Uses a throwaway key, never the real one. Needs efitools, mtools and sbsign. |
 | `qemu-encryption-test [--installer IMG] [--archive FILE] [--probe]` | Installs an encrypted system with a software TPM and checks that the TPM unlocks it, that another TPM does not, that the recovery key and a passphrase work, and (with `--archive`) that the TPM still unlocks after an update. `--probe` first reports what the guest sees. About 25 minutes for the first three. Needs swtpm. |
+| `qemu-first-stage-test DEVICE --kernel IMAGE` | Boots the real root image and boot files of a lk2nd device in QEMU's arm64 virt machine (emulated) and checks that the first stage reaches the real system's systemd. Needs a kernel built from the device's kernel source and configuration plus virtio (the phone's has no virtio transport). Tests the mechanism, not the phone's hardware. |
 | `test-bundles-container [catalog]` | Runs the repository layer and bundle builder against the live openSUSE and Packman repositories inside a Tumbleweed container. `catalog` builds the real codecs bundle (a large download). Needs podman and the network. |
 
 ## Documentation and branding
@@ -134,4 +131,4 @@ image do so read-only (`snapshot=on`) unless they say otherwise.
 | `ECP_REQUIRE_SB_KEY=1` | `use-security-keys` (set by `release`) | Refuse the public test keys. |
 | `ECP_SIGN_KEY` | `make-update-archive`, `stage-payload`, `release` | A GPG key in your own keyring to sign updates with. |
 | `ECP_NOCHECK=1` | `build-foundation-package` | Skip the package's tests. |
-| `ECP_UPDATE=1`, `ECP_GIT_BASE` | `fetch-sources` | Fast-forward existing checkouts; clone from another base address. |
+| `ECP_UPDATE=1` | Charon dependency check | Fast-forward existing source checkouts; otherwise they are left alone. |

@@ -15,7 +15,7 @@ In order, and nothing is written until every entry has been checked (name, type,
 
 1. The archive holds exactly `manifest.json` (first), `manifest.json.sig`, `uki.efi`, `root.erofs`, `verity.img`. The signed
    manifest names the version, architecture, root hash and the size and SHA-256 of the big files. A valid GPG signature by a
-   trusted image key is required. `--unsigned` (your own images) skips it, and is refused unless developer mode is on (`foundation config set system.developer_mode true`); a locally built update can instead be signed with your own key (`scripts/make-update-archive --sign`) and then needs neither.
+   trusted image key is required. ECP's archive builder always signs. The updater's `--unsigned` developer option skips verification only when developer mode is on (`foundation config set system.developer_mode true`).
 2. The spare slot is emptied, the image and hash tree are written and read back against the manifest, the partitions are named
    by the root hash, and the signed kernel image is copied unchanged, last, with three boot tries.
 3. Bundles (compat extensions) are rebuilt for the new image; failures are reported and retried after the restart.
@@ -26,7 +26,7 @@ slot that is the default boot entry. The running slot is never written.
 
 ## Checking and automatic updates
 
-`ota.url` (default: the GitHub release `updates`) holds `latest-<arch>.json`, a small unsigned feed: version, file, size,
+`ota.url` (default: the Ersa updater, `https://updates.ersa.dev/api/ota`) serves `<ota.ring>/latest/<arch>`, a small unsigned feed: version, file, size,
 sha256. It only says what exists; the archive's signed manifest is what is verified. `foundationd` does the work:
 
 | Method | Does | Authorization |
@@ -49,18 +49,18 @@ rebuilds what is missing.
 
 ```
 scripts/build x86-64 --profile root --image-version 0.2.0
-scripts/make-update-archive 0.2.0 [--sign]       # dist/update/ecp_0.2.0-pc-x86-64.tar.zst and latest-x86_64.json
-scripts/serve-update dist/update 8000            # QEMU guest: http://10.0.2.2:8000/
+tools/release/make-update-archive 0.2.0 --device pc-x86-64   # signed archive and feed in dist/update/
+tools/dev/serve-update dist/update 8000            # QEMU guest: http://10.0.2.2:8000/
 ```
 
-`scripts/make-image-signing-key DIR` makes the update key (keep it outside the repository; it is not the Secure Boot or package
+`tools/keys/make-image-signing-key DIR` makes the update key (keep it outside the repository; it is not the Secure Boot or package
 key). The system trusts a key whose public half is in `/usr/share/foundation/keys/` or `/etc/foundation/keys/`; one is
 committed (`foundation/data/keys/ersa-image-*.asc`). Tested: good signature, changed manifest, untrusted, expired and revoked keys,
 garbage signatures, key change. Not tested: verification by an installed system using the key shipped in its image.
 
 ## Fallback test: passed (2026-11-26)
 
-`scripts/qemu-fallback-test --archive FILE` installs from the installer medium, installs an update, overwrites the start of the new
+`tests/integration/qemu/qemu-fallback-test --archive FILE` installs from the installer medium, installs an update, overwrites the start of the new
 slot's root, then boots until a boot reports; a boot that does not report in 200 s is killed, as a power cycle would. With a
 newer update whose root image differs from the installed one it passed: the new entry was tried three times and did not start,
 the fourth boot was the original system, marked good, and the broken entry was not the default (ESP: `ecp_1.0.2+0-3.efi`).
@@ -77,7 +77,7 @@ slot that holds it, to repair it, is allowed.
 ## Restarting by itself
 
 A start that fails or hangs must not wait for someone to power-cycle the computer. Built (the files are checked by unit tests; **not
-yet run in QEMU**: it needs an image built after this change, then `scripts/qemu-fallback-test --self-reboot`):
+yet run in QEMU**: it needs an image built after this change, then `tests/integration/qemu/qemu-fallback-test --self-reboot`):
 
 - the kernel command line has `panic=10`: a kernel panic (for example no root) restarts the computer after 10 s;
 - on a boot that is on trial (the entry still carries its try counter), reaching the emergency target restarts the computer, in the
@@ -92,7 +92,7 @@ blessed and later hangs (the watchdog restarts it, nothing rolls it back).
 
 ## Not built
 
-Delta updates, `ota.channel`, a recovery system for both slots failing, GNOME Software integration. Hosting: [ota-hosting](../ota-hosting.md).
+Delta updates, a recovery system for both slots failing, GNOME Software integration. Hosting: [ota-hosting](../ota-hosting.md).
 
 ## Tested
 

@@ -5,7 +5,7 @@ PRETTY_NAME="Ersa Compute Platform"
 # fixed version, and ECP's own version is IMAGE_VERSION, added by mkosi at build time.
 ID="opensuse-tumbleweed"
 ID_LIKE="opensuse suse"
-# GNOME Settings looks for icons named ersa-logo, ersa-logo-dark (see scripts/build-branding).
+# GNOME Settings looks for icons named ersa-logo, ersa-logo-dark (see tools/build/build-branding).
 LOGO="ersa-logo"
 # The upstream base, for tools that need to report it (see `foundation status`).
 ECP_BASE="openSUSE Tumbleweed"

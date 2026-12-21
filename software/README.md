@@ -48,7 +48,7 @@ packages = ["NetworkManager", "wpa_supplicant"]
 [[extension]]                   # name, image, why: a system extension built elsewhere; noted, never installed
 ```
 
-`source`: `tumbleweed` is openSUSE Tumbleweed; `community` is a third-party repository a layer adds in its `mkosi.sandbox/etc/zypp/repos.d/` (charon copies the layer's `mkosi.sandbox/` into the build's package manager configuration); `ecp` is compiled by `scripts/build-rpms` from a pinned source (spec in
+`source`: `tumbleweed` is openSUSE Tumbleweed; `community` is a third-party repository a layer adds in its `mkosi.sandbox/etc/zypp/repos.d/` (charon copies the layer's `mkosi.sandbox/` into the build's package manager configuration); `ecp` is compiled by `tools/build/build-rpms` from a pinned source (spec in
 Ersa-ECPX/packages); `local` is built into `mkosi.packages/` by its own script (foundation, the boot splash theme).
 `planned = true` on a group or package documents something that is not packaged or does not exist yet: it appears in the generated file as a comment
 and is never installed .

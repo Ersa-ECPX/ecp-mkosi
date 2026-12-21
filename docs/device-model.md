@@ -93,7 +93,7 @@ Everything a device produces is under `out/<codename>/` (git-ignored):
 | `out/<codename>/root/` | the `root` profile: root filesystem, hash tree, kernel image and root hash that updates and boot images are made from |
 | `out/qemu/` | work directories of the QEMU suites |
 
-`scripts/clean` removes them. Files made by mkosi keep mkosi's own names inside the device's folder (the device is the directory).
+`tools/dev/clean` removes them. Files made by mkosi keep mkosi's own names inside the device's folder (the device is the directory).
 
 ## Names of release files
 
@@ -103,11 +103,10 @@ Files that leave the build tree carry the device model in their name, so two dev
 |---|---|
 | update archive | `ecp_<version>-<device>.tar.zst` |
 | installer medium | `ecp-installer_<version>-<device>.raw.zst` |
-| update feed | `latest-<architecture>.json` |
 
 The feed is named for the architecture, not the device, because `foundation` asks for the feed of the machine's own architecture. The
 archive's manifest carries `arch`. `scripts/charon payload [--device D] <version>` prints every name for a device; the release scripts
-(`make-update-archive`, `stage-payload`, `publish-feed`, `release`) read them from there, so none of them names an architecture. A
+(`make-update-archive`, `stage-payload`, `release`) read them from there, so none of them names an architecture. A
 device delivered as a fastboot bundle has no update archive and says so.
 
 ## Adding a device

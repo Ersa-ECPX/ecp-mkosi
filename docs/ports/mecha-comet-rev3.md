@@ -53,12 +53,11 @@ An A/B layout is considered recovered only after the failed-boot and interrupted
 
 ## Build
 
-Inspect the plan with `scripts/charon plan mecha-comet-rev3`. If it passes, run `scripts/build mecha-comet-rev3 --dry-run`, then `scripts/build mecha-comet-rev3`.
-The image output directory is `out/mecha-comet-rev3/image/`. These commands describe the build path; the validation table records what has actually run on hardware.
+The build is blocked because this device has no signed boot-image path. Implement and validate signing in its boot provider before building an OS image.
 
 ## Deployment and updates
 
-After building, `scripts/charon deliver mecha-comet-rev3` prepares the UUU flash bundle under `flash/mecha-comet-rev3/`. Review `FLASH.txt` and the partition layout before flashing.
+Deployment is blocked until a signed OS image can be built for this device.
 The manifest requests A/B root slots. OTA, boot selection and fallback remain unverified until the validation checks above pass.
 
 ## Investigation notes
@@ -98,7 +97,7 @@ The pinned pmaports `deviceinfo` uses `deviceinfo_sd_embed_firmware=...:33` and 
 
 An optional `software/kiosk` variant installs Cage and GNOME Clocks with a dedicated `ecp-kiosk` service on tty1; it keeps SSH available. The preview at `out/previews/comet-kiosk-clock.html` explores a simpler clock design, not the appearance of GNOME Clocks. The manifest remains `headless` until the display stack and kiosk launch are checked on Rev3 hardware.
 
-To build the independent boot firmware RPM, run `scripts/build-rpms --device mecha-comet-rev3 u-boot-nxp-imx8mm-mecha-comet-rev3`. The output belongs under `mkosi.packages.d/mecha-comet-rev3/`. The device is `planned` with a provisional 3.5 GiB image cap; `scripts/build mecha-comet-rev3` builds a bring-up disk image, but does not mean its boot or storage layout has been hardware validated. After the image is built, `scripts/charon deliver mecha-comet-rev3` creates `flash/mecha-comet-rev3/` with a GPT image sized for the measured eMMC, `phone-boot.img`, and individual Android-sparse partition images. `flash.uuu` writes the GPT labels, U-Boot to eMMC boot partition 1, configures eMMC boot selection, and flashes the ECP partitions. The root image is split into sub-1-GiB windows because the board advertises a 1-GiB Fastboot download limit. This flow is not hardware validated; keep recovery access available and review the destructive GPT/data changes before using UUU.
+To build the independent boot firmware RPM, run `tools/build/build-rpms --device mecha-comet-rev3 u-boot-nxp-imx8mm-mecha-comet-rev3`. The output belongs under `mkosi.packages.d/mecha-comet-rev3/`. The device is `planned` with a provisional 3.5 GiB image cap. Charon now refuses its OS image build because its boot path is not signed. Implement and validate a signed boot path before building another OS image. Once available, `scripts/charon deliver mecha-comet-rev3` can create `flash/mecha-comet-rev3/` with a GPT image, `phone-boot.img`, and partition images. This delivery flow is not hardware validated; keep recovery access available and review the destructive GPT/data changes before using UUU.
 
 The Comet uses the existing systemd initrd with the kernel's `CONFIG_DM_INIT` verity table. `charon deliver` rebuilds the UEFI UKI in the delivery ESP with a derived dm-verity table while preserving its systemd initrd; the source disk image and release UKI remain unchanged. The initrd's UEFI data-link path expands ECP-DATA and mounts its Btrfs subvolumes. This path still needs an on-device boot test; do not treat it as validated.
 

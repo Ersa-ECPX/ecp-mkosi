@@ -26,7 +26,7 @@ initrd_modules = ["/arch/x86/crypto/"]
 splash = true
 # initial boot counter in the kernel image's name
 tries = 3
-# sign with the keys of scripts/security-dir
+# sign with the keys of tools/keys/security-dir
 secure_boot = true
 
 [layout]

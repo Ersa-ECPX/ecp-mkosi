@@ -5,7 +5,7 @@
 `foundation deploy install DISK` erases a whole disk and installs the operating system on it: partitions, root image with
 its dm-verity hash tree, kernel image and data volume, laid out for A/B updates. The system comes from the **payload** of
 the installer medium, the update archive of the normal image (`/usr/share/ersa/payload/*.tar.zst`, made by
-`scripts/stage-payload`), the same file `foundation update install` takes. The [graphical installer](installer-app.md) calls
+`tools/release/stage-payload`), the same file `foundation update install` takes. The [graphical installer](installer-app.md) calls
 it. It is `deploy`, not `install`, because installing packages is `foundation apps` or `compat`.
 
 ## Using it
@@ -86,4 +86,4 @@ See also: [graphical installer](installer-app.md), [installer medium](live-mediu
 
 ## Tested
 
-Tested with real `systemd-repart` and mtools on sparse image files (layout, payload streamed into the slot, kernel image installed byte for byte, refusal rules, daemon and CLI end to end on a file target) and, in QEMU, from the installer medium onto a blank disk, which then booted (`scripts/qemu-fallback-test`). Not tested: a real disk or USB stick, non-512-byte sectors, Secure Boot, and a preseed install end to end.
+Tested with real `systemd-repart` and mtools on sparse image files (layout, payload streamed into the slot, kernel image installed byte for byte, refusal rules, daemon and CLI end to end on a file target) and, in QEMU, from the installer medium onto a blank disk, which then booted (`tests/integration/qemu/qemu-fallback-test`). Not tested: a real disk or USB stick, non-512-byte sectors, Secure Boot, and a preseed install end to end.

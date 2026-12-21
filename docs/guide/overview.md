@@ -69,7 +69,7 @@ flowchart TB
 | `foundation` | `foundation`, `foundationd`, Deck, the installer; the D-Bus contract; tests |
 | `packages` | RPM specs and small sources for everything we compile; the signed RPM repository workflow |
 
-`foundation/` and `packages/` are git-ignored checkouts inside `ecp-mkosi/` (`scripts/fetch-sources` clones them).
+`foundation/` and `packages/` are git-ignored checkouts inside `ecp-mkosi/`; Charon ensures the repositories listed in `ersa.dependencies` are present before building.
 
 ## From source to a running machine
 

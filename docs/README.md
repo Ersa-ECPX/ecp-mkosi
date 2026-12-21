@@ -47,6 +47,8 @@ designed to.
 
 **Build and reference:** [device model](device-model.md) · [device.toml reference](device-reference.md) · [Charon](charon.md) · [building and testing](features/building-and-testing.md) · [scripts](scripts.md)
 
+**Device ports:** [PC x86-64](ports/pc-x86-64.md) · [Mecha Comet Rev3](ports/mecha-comet-rev3.md) · [Xiaomi Redmi 5](ports/xiaomi-rosy.md)
+
 ## Known gaps
 
 - Real hardware, TPM measurement, disk encryption and a recovery system are not built or not tested.

@@ -8,7 +8,7 @@ signed in automatically as a live user. It is an mkosi profile, not a separate d
 ## Building and trying it
 
 ```
-scripts/build-foundation-package            # the foundation RPMs, including foundation-installer
+tools/build/build-foundation-package            # the foundation RPMs, including foundation-installer
 scripts/build x86-64 --profile installer    # builds the sysext first, then the image
 ```
 
@@ -16,8 +16,8 @@ If `mkosi.installer.extra` is owned by root from an earlier `sudo` build, remove
 `out/<device>/image/ecp-installer_<version>.raw`. To try it in QEMU:
 
 ```
-scripts/qemu-try install     # the medium plus a blank target disk
-scripts/qemu-try boot        # then the installed disk alone
+tests/integration/qemu/qemu-try install     # the medium plus a blank target disk
+tests/integration/qemu/qemu-try boot        # then the installed disk alone
 ```
 
 ## Layout
@@ -44,7 +44,7 @@ then starts `ersa-live-session.service`, which creates:
 - the installer autostart.
 
 The root image contains none of this, so an installed system has no `liveuser`, rule or autostart. The sysext's SELinux
-labels are written into the image by `scripts/build-installer-sysext`.
+labels are written into the image by `tools/build/build-installer-sysext`.
 
 ## If something is wrong
 
@@ -67,4 +67,4 @@ See also: [storage](storage-and-persistence.md), [system extensions](system-exte
 
 ## Tested
 
-The layout booted in QEMU and installed a blank disk (`scripts/qemu-fallback-test`). Not tested on a real USB stick or real hardware, and not with Secure Boot.
+The layout booted in QEMU and installed a blank disk (`tests/integration/qemu/qemu-fallback-test`). Not tested on a real USB stick or real hardware, and not with Secure Boot.

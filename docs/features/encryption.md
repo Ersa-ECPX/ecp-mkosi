@@ -62,13 +62,13 @@ encrypted; an unreadable header is an error, not a guess.
 Unit and GUI tests: the status reading (fake `cryptsetup`) and the Deck page in English and Hindi; the commands and their order, that no secret is on a command line, the refusals (no TPM and no passphrase, an
 image without a signed policy), the initrd helper against fake devices, the installer page and recovery-key screen.
 
-In QEMU with a software TPM (swtpm), on the built installer and image (`sudo scripts/qemu-encryption-test`, about 15 minutes):
+In QEMU with a software TPM (swtpm), on the built installer and image (`sudo tests/integration/qemu/qemu-encryption-test`, about 15 minutes):
 
 - **A, same TPM:** installs encrypted; boots with no prompt; `/var` and `/home` are on the unlocked volume; LUKS2 with a TPM2 token;
   the recovery key opens it.
 - **B, another TPM:** the boot stops at the unlock prompt and the recovery key finishes it with the data intact.
 - **C, no TPM, passphrase:** the boot asks for the passphrase and typing it finishes the boot.
-- **D, an update:** `--archive` of a newer image (1.0.3, same keys, `scripts/make-update-archive X --no-sign`) is installed into the
+- **D, an update:** `--archive` of a newer image (1.0.3, same keys, `tools/release/make-update-archive X --device pc-x86-64`) is installed into the
   spare slot, started with the same TPM, and comes up as the new version without a prompt, with `/var` on the unlocked volume and the
   data in place. This is what the signed policy is for. `--only D --reuse` repeats it on the disk that scenario A left (it refuses a disk
   without a finished install; D changes the disk, so each D run needs a fresh A).

@@ -3,9 +3,9 @@
 ## Logo sources
 
 `branding/ersa-mark-light.svg` (dark mark, for light backgrounds) and `branding/ersa-mark-dark.svg` (light mark, for dark
-backgrounds) are the only logo sources. `scripts/build-branding` renders them, and the wallpapers
+backgrounds) are the only logo sources. `tools/build/build-branding` renders them, and the wallpapers
 (`branding/wallpaper-{light,dark}.svg`, 3840x2160), with `rsvg-convert` into `mkosi.branding/` (not committed), which mkosi
-overlays on the image. `scripts/build-splash-package` renders the Plymouth PNGs (1x and 2x), because Plymouth cannot load SVG.
+overlays on the image. `tools/build/build-splash-package` renders the Plymouth PNGs (1x and 2x), because Plymouth cannot load SVG.
 
 ## What GNOME reads
 
@@ -62,10 +62,10 @@ Inter (`inter-fonts`) is the interface, document and title-bar font, set by `20_
 Plex Mono (`ibm-plex-mono-fonts`; JetBrains Mono is not in Tumbleweed's main repository) with Adwaita Mono as fallback.
 Applications that name a font and scripts Inter lacks use Noto through fontconfig ([multimedia and fonts](features/multimedia-and-fonts.md)).
 
-The "ersa.compute" wordmark is Inter Tight ("ersa" bold, ".compute" light), converted to outlines by `scripts/make-wordmark`
+The "ersa.compute" wordmark is Inter Tight ("ersa" bold, ".compute" light), converted to outlines by `tools/build/make-wordmark`
 into `foundation/foundation_deck/ersa-wordmark-{light,dark}.svg`, since Inter Tight is not packaged and a logo should not
 depend on installed fonts. Inter Tight is under the SIL OFL 1.1 (`docs/licenses/INTER-TIGHT-OFL.txt`).
 
 ## Tested
 
-The assets, scripts and package exist, and the unit tests check the splash configuration and backend, the daemon and the CLI on a private bus. The UEFI variable behind the dark splash was tested on OVMF in QEMU (`scripts/qemu-uefi-test`). Nothing here has been seen on a booted desktop, and the initrd unit has not been booted. For the overview see [branding](features/branding.md).
+The assets, scripts and package exist, and the unit tests check the splash configuration and backend, the daemon and the CLI on a private bus. The UEFI variable behind the dark splash was tested on OVMF in QEMU (`tests/integration/qemu/qemu-uefi-test`). Nothing here has been seen on a booted desktop, and the initrd unit has not been booted. For the overview see [branding](features/branding.md).

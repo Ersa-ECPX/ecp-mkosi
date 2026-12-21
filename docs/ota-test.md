@@ -1,14 +1,14 @@
 # Testing an update locally (QEMU)
 
-Run `scripts/qemu-fallback-test --archive a NEWER update (a real build with a different root image, see the script header):` it installs the installer medium onto a blank disk, installs an update into the spare slot,
+Run `tests/integration/qemu/qemu-fallback-test --archive FILE` with a newer update whose root image differs from the installed one. It installs the installer medium onto a blank disk, installs the update into the spare slot,
 breaks that slot and checks the fallback ([updates](features/updates.md)). It needs the installer image
-(`scripts/build x86-64 --profile installer`) and an archive in `dist/update/` (`scripts/make-update-archive`). About 20 minutes.
+(`scripts/build x86-64 --profile installer`) and an archive in `dist/update/` (`tools/release/make-update-archive`). About 20 minutes.
 
 To try the happy path by hand on an installed disk:
 
 ```
-scripts/serve-update dist/update 8000                                       # host
-foundation update install http://10.0.2.2:8000/ecp_0.2.0-pc-x86-64.tar.zst --unsigned   # guest; first: foundation config set system.developer_mode true
+tools/dev/serve-update dist/update 8000                                       # host
+foundation update install http://10.0.2.2:8000/ecp_0.2.0-pc-x86-64.tar.zst   # guest; signed archive
 foundation reboot
 foundation status                                    # running 0.2.0, boot assessment good
 foundation slot boot a --once --yes                  # roll back for one boot

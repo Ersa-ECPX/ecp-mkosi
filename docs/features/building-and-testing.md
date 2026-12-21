@@ -12,18 +12,17 @@ scripts/build x86-64 --profile root         # update payloads
 scripts/build x86-64 --profile installer    # installer medium (also builds its sysext)
 ```
 
-`scripts/build` runs `scripts/prepare-build` first (logos, wallpapers, RPMs; see the next section). Output goes to `out/<device>/image/` (everything a device produces is under `out/<device>/`: `config/` rendered settings, `image/` the disk image and installer medium, `root/` the root profile); `ECP_WORK_DIR`
-moves the scratch space (default `/tmp/ecp-work`, about 15 GiB). For the installer, run `scripts/build-foundation-package`
-first; image packages come from the local repository `mkosi.packages/` plus openSUSE.
+`scripts/build` prepares sources, branding and RPMs through Charon before invoking mkosi (see the next section). Output goes to `out/<device>/image/` (everything a device produces is under `out/<device>/`: `config/` rendered settings, `image/` the disk image and installer medium, `root/` the root profile); `ECP_WORK_DIR`
+moves the scratch space (default `/tmp/ecp-work`, about 15 GiB). Charon builds the Foundation RPMs before the installer;
+image packages come from the local repository `mkosi.packages/` plus openSUSE.
 
 | Script | What it does |
 | --- | --- |
-| `build-podman` | run mkosi inside a pinned container instead of on the host |
 | `build-branding`, `build-splash-package`, `make-wordmark` | render logos, wallpapers, splash PNGs and the wordmark ([branding sources](../branding.md)) |
 | `build-foundation-package` | build the foundation RPMs into `mkosi.packages/` (runs the tests) |
 | `build-rpms` | build the compiled RPMs in a Tumbleweed container |
 | `build-installer-sysext` | build the installer as a labelled system extension |
-| `release`, `publish-feed`, `make-update-archive` | publish images and the update feed ([updates](updates.md)) |
+| `release`, `make-update-archive` | publish images and build the update archive ([updates](updates.md)) |
 | `serve-update` | local HTTP server to test an update from a QEMU guest |
 | `qemu-smoke`, `qemu-try` | boot smoke test; run the installer or installed disk by hand |
 | `qemu-uefi-test`, `qemu-fallback-test`, `qemu-secureboot-test`, `qemu-verity-test` | boot-splash variable, failed-update fallback, Secure Boot and dm-verity checks in QEMU with OVMF |
@@ -54,14 +53,14 @@ What `scripts/build` does, in order:
 
 1. **Checks** that `mkosi --version` is exactly 27.1, resolves the device and renders its device and package fragments under `out/<device>/config/`.
 2. **Charon preparation**:
-   1. `fetch-sources` clones what is missing: `foundation/` and `packages/`. Existing
+   1. Charon reads `ersa.dependencies` and clones missing source repositories at their listed paths. Existing
       checkouts are not touched (`ECP_UPDATE=1` fast-forwards them).
    2. `build-branding` renders the logos and wallpapers into `mkosi.branding/`, and `build-splash-package` the boot splash package.
    3. `build-foundation-package` builds the foundation RPMs into `mkosi.packages/` and runs their unit tests.
    4. `build-rpms` compiles, in a Tumbleweed container (never on the host), only the packages the device lists with source `ecp` in
       the package lists it uses (common, architecture, platforms, variant and its own; planned entries excluded): for the PC `ersa-bluetooth` and `ersa-dialer`. It skips a package whose RPM for the pinned commit is
       already in `mkosi.packages.d/DEVICE/`.
-3. **`use-security-keys`** (keys chosen by `scripts/security-dir`: `ECP_SECURITY_DIR`, else `build/security/release` if it exists, else the public test keys) links `secure-boot/` to the signing keys: the public test keys by default, yours with `ECP_SECURITY_DIR`
+3. **`use-security-keys`** (keys chosen by `tools/keys/security-dir`: `ECP_SECURITY_DIR`, else `build/security/release` if it exists, else the public test keys) links `secure-boot/` to the signing keys: the public test keys by default, yours with `ECP_SECURITY_DIR`
    or `build/security/release` (a release build refuses the test keys). For a throwaway test image when you also keep release keys,
    build with `ECP_SECURITY_DIR=$PWD/build/security/testkeys`.
 4. **Scratch space:** `TMPDIR` and `XDG_CACHE_HOME` go to `/tmp/ecp-work` (`ECP_WORK_DIR`, tmpfs by default). The build needs about 15 GiB free.
@@ -91,11 +90,11 @@ scripts/charon build pc-x86-64 --dry-run   # rendered file list and final mkosi 
 | `only N GiB free in /tmp/ecp-work` | Set `ECP_WORK_DIR` to a larger directory. |
 | `podman is required` | The compiled packages are built in a container; install podman. |
 
-`scripts/clean` removes outputs and scratch space. After changing `ToolsTree*` in `mkosi.conf`, delete `mkosi.tools` and
+`tools/dev/clean` removes outputs and scratch space. After changing `ToolsTree*` in `mkosi.conf`, delete `mkosi.tools` and
 `mkosi.tools.manifest` so the tools tree is rebuilt.
 
 **Status of this page:** the three `mkosi summary` checks above were run after the device move and after the split into software lists, and the resolved package sets match those from before them. A full image build after the move has not been completed yet, so the boot of the moved layout in QEMU
-(`scripts/qemu-smoke`) is untested.
+(`tests/integration/qemu/qemu-smoke`) is untested.
 
 ## Unit and end-to-end tests
 
@@ -108,7 +107,7 @@ env -u WAYLAND_DISPLAY GDK_BACKEND=x11 GSK_RENDERER=cairo ERSA_GUI_TESTS=1 \
 
 Tests start a real `foundationd` on a private D-Bus session with fake polkit, logind and boot tools, and use real
 `systemd-repart`, mtools, `rpmbuild` and `gpg` on image files and temporary repositories. Tests skip what a machine lacks
-(several in the RPM build, which has only `foundation/`). `scripts/build-foundation-package` runs them as the package check.
+(several in the RPM build, which has only `foundation/`). `tools/build/build-foundation-package` runs them as the package check.
 
 ## Testing an image without a screen
 
@@ -120,7 +119,7 @@ Only QEMU and KVM are needed:
 - **Screenshot:** `-monitor unix:mon.sock,server,nowait` and `screendump file.ppm`.
 - **Debug shell on an installed disk** without changing its kernel image: an addon `loader/addons/dbg.addon.efi` built from
   systemd's addon stub with `objcopy --add-section .cmdline=...`.
-- **Containers** for package solving (`scripts/test-bundles-container`).
+- **Containers** for package solving (`tests/integration/container/test-bundles-container`).
 
 Screenshots in `docs/images/` are real: installer windows captured headless, terminal images captured in QEMU and rendered as
 pictures.
@@ -141,7 +140,7 @@ two can differ.
 - **Intermittent 90-second boot stop in QEMU (cause found; fix not confirmed by repeated boots).** About half of boots stalled
   for 90 seconds into emergency mode. A drop-in ordering `systemd-sysusers.service` after `systemd-sysext.service` caused an
   ordering cycle that systemd broke by deleting a job at random. Found with
-  `scripts/qemu-uefi-test --cmdline "systemd.log_level=debug systemd.log_target=kmsg systemd.log_ratelimit_kmsg=0"` (look for
+  `tests/integration/qemu/qemu-uefi-test --cmdline "systemd.log_level=debug systemd.log_target=kmsg systemd.log_ratelimit_kmsg=0"` (look for
   `Found ordering cycle`). The drop-in is gone and `ersa-sysusers-extensions.service` replaces it; boot a rebuilt image several
   times to confirm.
 

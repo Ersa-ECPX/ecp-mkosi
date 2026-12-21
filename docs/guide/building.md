@@ -6,18 +6,18 @@ writes the mkosi settings, prepares what must exist first, and runs mkosi.
 ## Quick start
 
 ```
-scripts/fetch-sources                 # clone foundation/ and packages/ (once)
 scripts/build x86-64                  # the normal disk image of the generic PC
 scripts/build x86-64 --profile root   # the update payload files
 scripts/build x86-64 --profile installer
-scripts/build xiaomi-rosy --profile root     # a phone: root and hash tree; then `scripts/charon deliver xiaomi-rosy`
 ```
 
 Needs mkosi 27.1 (checked), `sudo` (mkosi mounts and partitions; it asks for a terminal), `podman` for the compiled packages, and
 about 15 GiB of scratch space (`ECP_WORK_DIR`, default `/tmp/ecp-work`). `scripts/build --dry-run` prints every generated file and the
 final mkosi command without building.
 
-The target is a device codename, or an architecture (which means its default device, `pc-x86-64` for `x86-64`).
+The target is a device codename, or an architecture (which means its default device, `pc-x86-64` for `x86-64`). The build
+reads `ersa.dependencies` and clones missing source checkouts automatically; it leaves existing checkouts alone unless `ECP_UPDATE=1` is set.
+Charon refuses an OS image for a device whose boot provider cannot sign it; the planned phone and Comet devices need signed boot paths before their next image build.
 
 ## What happens
 
@@ -42,9 +42,9 @@ sequenceDiagram
 1. **Resolve** the device and check it (`charon plan`): a device that does not add up is refused before anything is built.
 2. **Render** `out/<device>/config/`: the kernel command line, boot settings, repart definitions, one package fragment per layer, the
    zypp sandbox (architecture, extra repositories). Generated, never committed.
-3. **Prepare**: the logos, the boot splash, the `foundation` RPMs (`scripts/build-foundation-package`), and any `ecp` package the lists
-   name that is not built yet (`scripts/build-rpms`, in a Tumbleweed container, for the device's architecture).
-4. **Keys**: `scripts/use-security-keys` points the build at the Secure Boot key (see [Signing](signing.md)).
+3. **Prepare**: the logos, the boot splash, the `foundation` RPMs (`tools/build/build-foundation-package`), and any `ecp` package the lists
+   name that is not built yet (`tools/build/build-rpms`, in a Tumbleweed container, for the device's architecture).
+4. **Keys**: `tools/keys/use-security-keys` points the build at the Secure Boot key (see [Signing](signing.md)).
 5. **mkosi** installs the packages, copies the layers' files, builds the initrd and the unified kernel image, signs, and writes the
    outputs.
 
@@ -81,7 +81,7 @@ out/<device>/root/       root profile: .root-<arch>.raw, ...-verity.raw, .efi, .
 dist/                    release and update files (git-ignored)
 ```
 
-`scripts/clean` removes them (`--all` also removes the tools tree and caches, so the next build is slow).
+`tools/dev/clean` removes them (`--all` also removes the tools tree and caches, so the next build is slow).
 
 ## Compiled packages
 
@@ -90,17 +90,17 @@ source URL; `%global sha512` makes it a checked download, `%global commit` a git
 the architecture; under `--device`, a foreign architecture runs under qemu-user, and the kernel is cross-built.
 
 ```
-scripts/build-rpms --device xiaomi-rosy squeekboard tqftpserv
+tools/build/build-rpms --device xiaomi-rosy squeekboard tqftpserv
 ```
 
 ## Testing a build
 
 | Suite | Checks |
 | --- | --- |
-| `scripts/qemu-smoke`, `qemu-try` | the image boots; run the installer or the installed disk by hand |
-| `scripts/qemu-verity-test` | dm-verity is active and a changed block refuses to boot |
-| `scripts/qemu-secureboot-test` | enrol, boot; unsigned, wrong-key and tampered images are refused |
-| `scripts/qemu-fallback-test` | a broken update falls back after three tries |
+| `tests/integration/qemu/qemu-smoke`, `qemu-try` | the image boots; run the installer or the installed disk by hand |
+| `tests/integration/qemu/qemu-verity-test` | dm-verity is active and a changed block refuses to boot |
+| `tests/integration/qemu/qemu-secureboot-test` | enrol, boot; unsigned, wrong-key and tampered images are refused |
+| `tests/integration/qemu/qemu-fallback-test` | a broken update falls back after three tries |
 | `scripts/charon test DEVICE` | lists the suites a device enables (`test.suites`) |
 
 All use QEMU with OVMF; none replaces a test on real hardware. See [Building and testing](../features/building-and-testing.md) for

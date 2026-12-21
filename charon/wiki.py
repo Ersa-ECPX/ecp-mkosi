@@ -111,6 +111,7 @@ def _page(codename: str, data: dict, packages: dict | None) -> str:
     for label, key in (("Kind", "kind"), ("Mode", "mode"), ("Verity", "verity"),
                        ("Maximum root image", "image_max_bytes")):
         _field(layout_rows, label, layout, key, size=key.endswith("_bytes"))
+    _field(layout_rows, "Disk capacity", data.get("storage", {}).get("gpt", {}), "disk_bytes", size=True)
     partitions = _partitions(data)
     if layout_rows or partitions:
         lines += ["", "## Disk layout", ""]
@@ -152,6 +153,8 @@ def _page(codename: str, data: dict, packages: dict | None) -> str:
     if data.get("status") == "template":
         lines.append("This manifest is a template and is not a build target. Fill and check it with "
                      f"`scripts/charon plan {codename}` before building.")
+    elif not data.get("boot", {}).get("secure_boot", False):
+        lines.append("Build blocked: this device has no signed boot-image path yet. Add and validate signing in its boot provider first.")
     else:
         lines.append(f"Check `scripts/charon plan {codename}`, then run `scripts/build {codename}`. "
                      f"Build outputs land in `out/{codename}/image/`.")
@@ -240,6 +243,8 @@ def _port_page(codename: str, data: dict, packages: dict | None, notes: str = ""
     if status == "template":
         lines += ["The build is blocked until the manifest is completed from hardware evidence and its components are verified.", "",
                   f"`scripts/charon plan {codename}` currently fails intentionally, and `scripts/build {codename}` is unavailable."]
+    elif not data.get("boot", {}).get("secure_boot", False):
+        lines.append("The build is blocked because this device has no signed boot-image path. Implement and validate signing in its boot provider before building an OS image.")
     else:
         lines += [f"Inspect the plan with `scripts/charon plan {codename}`. If it passes, run "
                   f"`scripts/build {codename} --dry-run`, then `scripts/build {codename}`.",
@@ -249,6 +254,8 @@ def _port_page(codename: str, data: dict, packages: dict | None, notes: str = ""
     delivery = data.get("delivery", {}).get("method", "")
     if status == "template":
         lines.append("No deployment procedure is available while the manifest is a template. Do not flash generated artifacts from it.")
+    elif not data.get("boot", {}).get("secure_boot", False):
+        lines.append("Deployment is blocked until a signed OS image can be built for this device.")
     elif delivery == "disk-image" and data.get("delivery", {}).get("writer") == "uuu":
         lines.append(f"After building, `scripts/charon deliver {codename}` prepares the UUU flash bundle under `flash/{codename}/`. "
                      "Review `FLASH.txt` and the partition layout before flashing.")
@@ -264,7 +271,7 @@ def _port_page(codename: str, data: dict, packages: dict | None, notes: str = ""
     if mode == "ab":
         lines.append("The manifest requests A/B root slots. OTA, boot selection and fallback remain unverified until the validation checks above pass.")
     elif mode:
-        lines.append(f"The manifest requests `{mode}` root mode; inspect its update support before publishing an update feed.")
+        lines.append(f"The manifest requests `{mode}` root mode; inspect its update support before publishing an update.")
 
     if notes.strip():
         lines += ["", "## Investigation notes", "", _notes(notes)]

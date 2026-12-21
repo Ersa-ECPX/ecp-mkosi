@@ -44,10 +44,9 @@ No source pins recorded in the manifest.
 
 ## Build
 
-Inspect the plan with `scripts/charon plan xiaomi-rosy`. If it passes, run `scripts/build xiaomi-rosy --dry-run`, then `scripts/build xiaomi-rosy`.
-The image output directory is `out/xiaomi-rosy/image/`. These commands describe the build path; the validation table records what has actually run on hardware.
+The build is blocked because this device has no signed boot-image path. Implement and validate signing in its boot provider before building an OS image.
 
 ## Deployment and updates
 
-After building, `scripts/charon deliver xiaomi-rosy` prepares flash files and instructions. Review the generated instructions and device partition layout before flashing.
+Deployment is blocked until a signed OS image can be built for this device.
 The manifest requests `single` root mode; inspect its update support before publishing an update feed.

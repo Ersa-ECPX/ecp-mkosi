@@ -51,12 +51,12 @@ Like AOSP's test keys and release keys, a build always has keys to sign with:
 | `build/security/release` (git-ignored) | your own keys, a directory or a symlink | automatically, when it exists |
 | `$ECP_SECURITY_DIR` | any directory laid out the same way | instead of both, when set |
 
-`scripts/security-dir` prints the one in use (`--kind` says `test` or `release`). A key directory has:
+`tools/keys/security-dir` prints the one in use (`--kind` says `test` or `release`). A key directory has:
 
 ```
-secure-boot/ersa-secure-boot.{key,crt,cer}      the Secure Boot key (scripts/make-secure-boot-key)
+secure-boot/ersa-secure-boot.{key,crt,cer}      the Secure Boot key (tools/keys/make-secure-boot-key)
 image-update/ersa-image-<id>.asc                the PUBLIC update key
-image-update/secret-key.asc + passphrase.txt    the secret update key, or a gnupg/ keyring (scripts/make-image-signing-key)
+image-update/secret-key.asc + passphrase.txt    the secret update key, or a gnupg/ keyring (tools/keys/make-image-signing-key)
 ```
 
 A **test-keys build** also puts the public test update key in the image, so it accepts updates signed with the test key. A
@@ -66,8 +66,8 @@ keys.** Never trust them on a real machine.
 ### Making your own
 
 ```
-scripts/make-secure-boot-key           # once; back up the .key
-scripts/make-image-signing-key         # once; keep it OUTSIDE this repository
+tools/keys/make-secure-boot-key           # once; back up the .key
+tools/keys/make-image-signing-key         # once; keep it OUTSIDE this repository
 ln -s ~/Dev/signing-keys build/security/release
 ```
 
@@ -93,18 +93,17 @@ openssl x509 -inform DER -in certs/ersa-secure-boot.der -noout -fingerprint -sha
 ## Signing an update
 
 ```
-scripts/make-update-archive 1.0.4                 # signed with the update key of scripts/security-dir
-scripts/make-update-archive 1.0.4 --no-sign       # unsigned: installing needs developer mode and --unsigned
-ECP_SIGN_KEY=<key id> scripts/make-update-archive 1.0.4     # a key in your own GPG keyring
+tools/release/make-update-archive 1.0.4 --device pc-x86-64   # signed with the selected update key
+ECP_SIGN_KEY=<key id> tools/release/make-update-archive 1.0.4 --device pc-x86-64   # use your own GPG key
 ```
 
-An unsigned install is refused unless `foundation config set system.developer_mode true`. See [Updates](../features/updates.md).
+The archive builder fails if it cannot sign. The updater also refuses an unsigned archive unless developer mode is enabled; our build tools do not produce one. See [Updates](../features/updates.md).
 
 ## What is tested
 
 | Claim | Test |
 | --- | --- |
-| Firmware refuses an unsigned UKI, a UKI signed by another key, a tampered UKI and an unsigned systemd-boot | `scripts/qemu-secureboot-test`, 8 of 8, QEMU, with a throwaway key |
-| A changed root block refuses to boot | `scripts/qemu-verity-test`, 9 of 9 |
+| Firmware refuses an unsigned UKI, a UKI signed by another key, a tampered UKI and an unsigned systemd-boot | `tests/integration/qemu/qemu-secureboot-test`, 8 of 8, QEMU, with a throwaway key |
+| A changed root block refuses to boot | `tests/integration/qemu/qemu-verity-test`, 9 of 9 |
 | A tampered or unsigned update archive is refused | unit tests in `foundation` |
 | mkosi's own signature, a real PC's firmware, TPM-signed PCRs, a signed archive on a signed boot | **not tested** |

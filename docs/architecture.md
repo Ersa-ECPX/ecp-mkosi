@@ -76,11 +76,11 @@ QEMU, 2026-11-25, 1.0.0 images, single machine type, no real hardware:
 | Area | Result |
 | --- | --- |
 | Install from the installer medium onto a blank disk | passed |
-| dm-verity: boot, and refusal of a changed root block | passed (`scripts/qemu-verity-test`, 9/9) |
-| Secure Boot: enrol, boot; unsigned, wrong-key, tampered images and loader refused | passed (`scripts/qemu-secureboot-test`, 8/8; throwaway key, so mkosi's own signature is not what was tested) |
+| dm-verity: boot, and refusal of a changed root block | passed (`tests/integration/qemu/qemu-verity-test`, 9/9) |
+| Secure Boot: enrol, boot; unsigned, wrong-key, tampered images and loader refused | passed (`tests/integration/qemu/qemu-secureboot-test`, 8/8; throwaway key, so mkosi's own signature is not what was tested) |
 | Update into the spare slot, boot, bless, manual rollback, same version refused | passed |
 | Older version refused | unit-tested |
-| Broken new slot falls back after three tries | passed (`scripts/qemu-fallback-test`, 2026-11-26): the update boots the new entry once, boot counting does the rest; a hung initrd still needs a power cycle |
+| Broken new slot falls back after three tries | passed (`tests/integration/qemu/qemu-fallback-test`, 2026-11-26): the update boots the new entry once, boot counting does the rest; a hung initrd still needs a power cycle |
 | Interrupted install, signed archive on a real boot, GitHub feed, update timer | not tested here |
 | Compat bundle merged under enforcing SELinux on a booted image | not tested |
 | Real hardware, TPM, encryption, recovery system, aarch64 | not built or not tested |

@@ -126,7 +126,7 @@ packages = [
 [[group]]
 name = "foundation"
 source = "local"
-why = "The Ersa Compute Platform management CLI, its D-Bus service and its terminal Deck (built from foundation/ by scripts/build-foundation-package)."
+why = "The Ersa Compute Platform management CLI, its D-Bus service and its terminal Deck (built from foundation/ by tools/build/build-foundation-package)."
 packages = [
   "foundation",
   "foundationd",
@@ -206,7 +206,7 @@ packages = [
 [[group]]
 name = "boot-splash-theme"
 source = "local"
-why = "The Ersa boot splash theme (built by scripts/build-splash-package)."
+why = "The Ersa boot splash theme (built by tools/build/build-splash-package)."
 packages = [
   "ersa-boot-splash",
 ]

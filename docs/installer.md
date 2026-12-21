@@ -19,7 +19,7 @@ that also holds the payload to install, and a 512 MiB btrfs volume `ECP-LIVE` fo
 installer sysext. The label differs from `ECP-DATA` so an installed disk is never taken for the medium.
 
 The installer app, `liveuser`, the polkit rule, automatic sign-in and the autostart come from a **system extension**
-(`ersa-installer.raw`, built by `scripts/build-installer-sysext`) on the data volume at `/var/lib/extensions/`. A sysext
+(`ersa-installer.raw`, built by `tools/build/build-installer-sysext`) on the data volume at `/var/lib/extensions/`. A sysext
 is used because the root image is shared with installed systems. The ESP does not work: `systemd-sysext.service` only
 looks in `/etc`, `/run` and `/var/lib/extensions`. The sysext's SELinux labels are written into its image from the policy's
 `file_contexts`; an unlabelled one turned `/usr` into `unlabeled_t` and broke the desktop.
@@ -62,7 +62,7 @@ firmware must use the fallback path `EFI/BOOT/BOOTX64.EFI`.
 
 - Unit tests: layout against the repart files, the staging, byte-identical root and kernel image, a corrupt copy leaving only
   the `.partial` file, refusal rules, daemon and CLI end to end on a file target, the installer window on a virtual display.
-- QEMU: `scripts/qemu-fallback-test` installs from the installer medium onto a blank disk, boots it, and exercises a broken
+- QEMU: `tests/integration/qemu/qemu-fallback-test` installs from the installer medium onto a blank disk, boots it, and exercises a broken
   update with fallback. An earlier hand run booted an installed disk alone and checked locale, time zone, no `liveuser`
   and a created user's home.
 
@@ -73,4 +73,4 @@ firmware must use the fallback path `EFI/BOOT/BOOTX64.EFI`.
 
 ## Tested
 
-The deploy backend and the installer window are covered by unit tests (real `systemd-repart` and mtools on sparse files, a real `foundationd` on a private bus). Installing from the installer medium onto a blank disk was tested in QEMU (`scripts/qemu-fallback-test`). Not tested: real hardware, Secure Boot, an installer USB written from an installed system.
+The deploy backend and the installer window are covered by unit tests (real `systemd-repart` and mtools on sparse files, a real `foundationd` on a private bus). Installing from the installer medium onto a blank disk was tested in QEMU (`tests/integration/qemu/qemu-fallback-test`). Not tested: real hardware, Secure Boot, an installer USB written from an installed system.

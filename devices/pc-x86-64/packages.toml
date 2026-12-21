@@ -68,7 +68,7 @@ source = "tumbleweed"
 group = "firmware"
 why = "Audio firmware"
 
-# Built from Ersa-ECPX/packages by scripts/build-rpms. Only PC devices carry them; other platforms do not need them.
+# Built from Ersa-ECPX/packages by tools/build/build-rpms. Only PC devices carry them; other platforms do not need them.
 [[package]]
 name = "ersa-bluetooth"
 source = "ecp"

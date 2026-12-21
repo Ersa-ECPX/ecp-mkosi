@@ -205,7 +205,7 @@ packages = [
 ]
 
 # The installer is not installed into the system. It is built from the foundation-installer RPM into a system extension on the
-# installer medium only (scripts/build-installer-sysext, profile installer), so Deploy never carries it to an installed system.
+# installer medium only (tools/build/build-installer-sysext, profile installer), so Deploy never carries it to an installed system.
 [[extension]]
 name = "ersa-installer"
 image = "ersa-installer.raw, built from foundation-installer"

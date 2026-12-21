@@ -4,7 +4,7 @@ schema = 1
 
 # [[package]]
 # name = "kernel-example"
-# source = "ecp"          # tumbleweed | ecp (compiled by scripts/build-rpms) | local
+# source = "ecp"          # tumbleweed | ecp (compiled by tools/build/build-rpms) | local
 # group = "kernel"        # kernel | firmware | boot | hardware | service
 # why = "The device kernel (kernel.package in device.toml)"
 

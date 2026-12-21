@@ -1,6 +1,6 @@
 # Userspace every Qualcomm phone SoC needs, after postmarketOS's soc-qcom packages (pmaports, read 2026-11-29).
 # kernel-firmware-qcom is in Tumbleweed but has no per-board files (the zap shader is in the device's own firmware package).
-# The rest is not in Tumbleweed: specs are in Ersa-ECPX/packages, built by scripts/build-rpms. Their services are not enabled yet.
+# The rest is not in Tumbleweed: specs are in Ersa-ECPX/packages, built by tools/build/build-rpms. Their services are not enabled yet.
 schema = 1
 
 [[group]]
