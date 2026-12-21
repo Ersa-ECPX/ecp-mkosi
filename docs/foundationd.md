@@ -90,7 +90,7 @@ The same root image cannot go into two slots, because the hash names the partiti
 
 Later files win. `Config.Set` writes one generated drop-in, `90-api.conf`; a preseed writes `50-preseed.conf`, which sorts
 earlier, so a later `Config.Set` still wins. Every key is declared in a schema (`foundation/data/config/schema.d/`) with a type,
-default and description, so unknown keys and bad values are rejected. Keys today: `ota.url`, `ota.channel`, `ota.auto_check`,
+default and description, so unknown keys and bad values are rejected. Keys today: `ota.url`, `ota.ring`, `ota.auto_check`,
 `ota.auto_update`, `system.developer_mode`, `apps.default_apps` (installed once by `foundation-default-apps.service` when the
 machine is first online). Secrets are not configuration; they belong in systemd credentials or a root-only file. See
 [configuration](features/configuration.md).

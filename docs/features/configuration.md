@@ -4,10 +4,10 @@
 
 ```
 foundation config list
-foundation config get ota.channel
-foundation config describe ota.channel     # meaning, type, default
-foundation config set ota.channel testing
-foundation config reset ota.channel
+foundation config get ota.ring
+foundation config describe ota.ring     # meaning, type, default
+foundation config set ota.ring testing
+foundation config reset ota.ring
 ```
 
 Settings have a schema, so a wrong type or a value outside the allowed choices is refused. Layers, last wins: the schema's
@@ -17,8 +17,8 @@ the polkit action `org.ersa.foundation.config`; reading does not.
 
 | Key | Default | Effect |
 | --- | --- | --- |
-| `ota.url` | `https://github.com/Ersa-ECPX/ecp-mkosi/releases/download/updates` | where `Updates.Check` and `Updates.InstallLatest` look: `<ota.url>/latest-<arch>.json` |
-| `ota.channel` | `stable` (or `testing`) | none yet |
+| `ota.url` | `https://updates.ersa.dev/api/ota` | where `Updates.Check` and `Updates.InstallLatest` look: `<ota.url>/<ota.ring>/latest/<arch>` |
+| `ota.ring` | `stable` | which stream of releases to follow: any ring name the update source offers (lowercase letters, digits, `-`); it is part of the feed address |
 | `ota.auto_check` | true | `foundation-autoupdate.timer` checks about 10 minutes after start and every 6 hours (random delay); a new version is announced |
 | `ota.auto_update` | false | the same service also downloads and installs the newer update (active at the next restart); setting it needs the administrator's password; needs `ota.auto_check` |
 | `system.developer_mode` | false | allows an update without a signature (`foundation update install --unsigned`, Deck's "Install without checking the signature"); shown in `foundation status`; needs the administrator's password |
@@ -48,4 +48,4 @@ See also: [management service](management-service.md), [updates](updates.md).
 
 ## Tested
 
-Tested through the daemon (schema, layering, set and reset with polkit, persistence across a restart) with unit tests. `ota.channel` is stored but nothing reads it yet. Not tested on a booted image.
+Tested through the daemon (schema, layering, set and reset with polkit, persistence across a restart) with unit tests. `ota.ring` selects the feed (tested against a local server, not against a booted image).

@@ -34,7 +34,7 @@ foundation apps install org.mozilla.firefox
 foundation apps install --from acme com.acme.App # from an application source you added
 foundation deploy install /dev/nvme1n1 --language de_DE.UTF-8 --timezone Europe/Berlin
 foundation deploy install /dev/nvme1n1 --preseed answers.conf --yes    # unattended
-foundation config set ota.channel testing
+foundation config set ota.ring testing
 ```
 
 ![foundation status](../images/terminal-status.webp)
