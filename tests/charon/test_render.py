@@ -12,7 +12,7 @@ from charon.render import render                        # noqa: E402
 
 
 def body(text):
-    return "".join(l for l in text.splitlines(True) if not l.startswith("# Generated from"))
+    return "".join(line for line in text.splitlines(True) if not line.startswith("# Generated from"))
 
 
 class Render(unittest.TestCase):

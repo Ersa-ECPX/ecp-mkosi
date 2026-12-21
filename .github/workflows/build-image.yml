@@ -1,0 +1,80 @@
+name: Build an image
+
+# Builds a whole operating system image on a GitHub-hosted runner, signed with the committed TEST keys (build/security/testkeys), so the
+# result is for checking that the platform still builds, never for release. mkosi runs as root through the runner's passwordless sudo
+# (SELinux labelling needs it, see docs/features/building-and-testing.md). Run it by hand from the Actions tab, or let the weekly run
+# catch a Tumbleweed change that breaks the build. Nothing here has run yet: expect to adjust the package list on the first runs.
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "Device codename, or an architecture for its default device (see devices/)"
+        default: pc-x86-64
+      profile:
+        description: "mkosi profile (root builds the update payload, installer the install medium)"
+        type: choice
+        options: [root, installer]
+        default: root
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      DEVICE: ${{ inputs.device || 'pc-x86-64' }}
+      PROFILE: ${{ inputs.profile || 'root' }}
+      ECP_WORK_DIR: /mnt/ecp-work
+    steps:
+      - uses: actions/checkout@v4
+
+      # The runner's root disk has about 14 GB free and a build needs about 15 GiB of scratch space and as much for the output;
+      # /mnt is a separate disk of about 70 GB, and the preinstalled toolchains are of no use here.
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo mkdir -p "$ECP_WORK_DIR" && sudo chown "$USER" "$ECP_WORK_DIR"
+          df -h / /mnt
+
+      - name: Install the build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap btrfs-progs cpio cryptsetup-bin dosfstools erofs-utils kmod mtools \
+            python3-pip rpm librsvg2-bin squashfs-tools systemd-boot-efi systemd-container systemd-ukify zstd zypper
+          # the exact mkosi the build checks for (ecp.toml, [build] mkosi_version)
+          sudo pip install --break-system-packages "git+https://github.com/systemd/mkosi.git@v$(scripts/charon var build.mkosi_version)"
+          mkosi --version
+
+      - name: Build ${{ env.DEVICE }} (${{ env.PROFILE }})
+        run: scripts/build "$DEVICE" --profile "$PROFILE"
+
+      - name: What was built
+        if: always()
+        run: |
+          ls -lh out/*/image out/*/root 2>/dev/null || true
+          df -h / /mnt
+
+      # The image itself is several GB; keep what identifies it and the compressed disk image for seven days.
+      - name: Collect the result
+        if: success()
+        run: |
+          mkdir -p result
+          cp out/"$DEVICE"/*/*.manifest out/"$DEVICE"/*/*SUMS* result/ 2>/dev/null || true
+          for raw in out/"$DEVICE"/*/*.raw; do [ -f "$raw" ] && zstd -T0 -3 -q "$raw" -o "result/$(basename "$raw").zst"; done
+          ls -lh result
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: image-${{ env.DEVICE }}-${{ env.PROFILE }}
+          path: result/
+          retention-days: 7
+          if-no-files-found: error

@@ -82,7 +82,8 @@ def slots(data):
 def layouts(data, codename="?"):
     """{layout name: [partition, ...]} for the installed disk (`system`) and the profiles `installer` and `root`."""
     disk, live = numbers(data, codename)
-    sized = lambda pair: {"size": pair[0]}
+    def sized(pair):
+        return {"size": pair[0]}
     esp = {"name": "esp", "type": "esp", "label": "ECP-ESP", "format": "vfat", "copy": ["/boot:/", "/efi:/"]}
     data_vol = {"type": "linux-generic", "format": "btrfs", "subvolumes": ["/var", "/home"], "copy": ["/var:/var", "/home:/home"]}
     system = []

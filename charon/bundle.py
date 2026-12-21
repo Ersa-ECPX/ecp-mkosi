@@ -23,6 +23,25 @@ def fail(msg):
     sys.exit(1)
 
 
+def arm64_image_memory(header):
+    """The memory an arm64 `Image` needs once it has decompressed itself: `image_size` of its 64-byte header (the magic "ARMd" is at offset 56)."""
+    size = int.from_bytes(header[16:24], "little")
+    if header[56:60] != b"ARMd" or size == 0:
+        fail("the kernel is not an arm64 Image with an image_size in its header; cannot work out how much memory it needs")
+    return size
+
+
+# the kernel image formats a device can name in [boot] kernel_image_format; each reads the memory the kernel needs from the file's header
+KERNEL_IMAGE_FORMATS = {"arm64-image": arm64_image_memory}
+
+
+def kernel_memory(image_format, header):
+    if image_format not in KERNEL_IMAGE_FORMATS:
+        fail(f"boot.kernel_image_format must be one of {', '.join(sorted(KERNEL_IMAGE_FORMATS))} (it is {image_format!r}); "
+             "it says how to read the memory the kernel needs from its image")
+    return KERNEL_IMAGE_FORMATS[image_format](header)
+
+
 def one(pattern, what):
     hits = sorted(glob.glob(str(ROOT / pattern)))
     if not hits:
@@ -100,7 +119,8 @@ def write_sparse(raw, dst, block=4096, head=1 << 20, zero_fill=False, window=Non
                 left = n * block
                 while left:
                     buf = src.read(min(left, 8 << 20))
-                    out.write(buf); left -= len(buf)
+                    out.write(buf)
+                    left -= len(buf)
 
 
 def main(argv):
@@ -174,10 +194,7 @@ def main(argv):
         window = boot.get("ram_window_bytes")
         if not isinstance(window, int) or window <= 0:
             fail("boot.ram_window_bytes is not set in device.toml (lk2nd's boot memory for extlinux boots)")
-        header = (tree / "vmlinuz").read_bytes()[:64]
-        image_size = int.from_bytes(header[16:24], "little")      # arm64 Image header: image_size, after self-decompression
-        if header[56:60] != b"ARMd" or image_size == 0:
-            fail("the kernel is not an arm64 Image with an image_size in its header; cannot work out how much memory it needs")
+        image_size = kernel_memory(boot.get("kernel_image_format"), (tree / "vmlinuz").read_bytes()[:64])
         initrd_size = (tree / "initrd").stat().st_size
         tags = Device(codename).get("boot.dtb_budget_bytes", int)
         if tags < 0:
@@ -205,7 +222,9 @@ def main(argv):
     with tempfile.TemporaryDirectory() as tmp:
         seed = Path(tmp) / "seed"
         upper, work = seed / "var/lib/ecp/etc/upper", seed / "var/lib/ecp/etc/work"
-        upper.mkdir(parents=True, mode=0o755); work.mkdir(parents=True, mode=0o700); (seed / "home").mkdir(mode=0o755)
+        upper.mkdir(parents=True, mode=0o755)
+        work.mkdir(parents=True, mode=0o700)
+        (seed / "home").mkdir(mode=0o755)
         labelled = True
         for d in (upper, work):                       # as the installer's seed does; refused without root, in which case the files stay unlabelled
             try:

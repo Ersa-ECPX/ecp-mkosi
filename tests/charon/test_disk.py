@@ -26,7 +26,8 @@ class Disk(unittest.TestCase):
                 parse_size(bad, "x")
 
     def test_ab_has_two_slots_and_single_has_one(self):
-        labels = lambda m: [p["label"] for p in layouts(m)["system"]]
+        def labels(m):
+            return [p["label"] for p in layouts(m)["system"]]
         self.assertEqual(labels(manifest()), ["ECP-ESP", "ECP-RECOVERY", "ecp-root-a", "ecp-verity-a", "ecp-root-b", "ecp-verity-b", "ECP-DATA"])
         single = manifest()
         single["layout"]["mode"] = "single"

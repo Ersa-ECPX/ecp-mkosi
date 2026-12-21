@@ -1,0 +1,23 @@
+name: Tests and lint
+
+# The fast checks: Charon's unit tests and the linters. Whole images are built by build-image.yml (by hand and weekly), releases on a developer machine.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  charon:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Charon unit tests
+        run: python3 -m unittest discover -s tests/charon
+      - name: Python lint (ruff)
+        run: pipx run ruff check
+      - name: Shell lint (shellcheck)
+        run: |
+          shellcheck -S warning $(git ls-files tools scripts tests/integration | xargs file | grep -iE 'shell script|bash' | cut -d: -f1)

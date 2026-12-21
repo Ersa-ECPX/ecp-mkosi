@@ -192,7 +192,8 @@ def main(argv):
         for line in dep.data.decode().splitlines():
             path, _, rest_ = line.partition(":")
             deps[path.strip()] = rest_.split()
-        stem = lambda p: posixpath.basename(p).split(".ko")[0].replace("-", "_")
+        def stem(p):
+            return posixpath.basename(p).split(".ko")[0].replace("-", "_")
         want = {p for p in deps if stem(p) in keep_modules}
         missing = keep_modules - {stem(p) for p in want}
         if missing:
@@ -205,7 +206,8 @@ def main(argv):
                 if f"{libdir}/{d}" not in mbn:
                     absent.setdefault(d, []).append(posixpath.basename(cur))
                 elif d not in want:
-                    want.add(d); todo.append(d)
+                    want.add(d)
+                    todo.append(d)
         if absent:
             for d, who in sorted(absent.items()):
                 print(f"charon initrd: {posixpath.basename(d)} is needed by {', '.join(sorted(set(who)))} but is not in the initrd's modules", file=sys.stderr)
@@ -228,12 +230,15 @@ def main(argv):
             r = subprocess.run(["depmod", "-b", tmp, "-a", version], capture_output=True, text=True)
             if r.returncode != 0:
                 fail("depmod failed: " + r.stderr.strip()[:300])
-            template = mods[0]
             def mk(name, mode, data=b""):
                 e = Entry()
-                e.ino = e.nlink = 1; e.mode = mode; e.uid = e.gid = 0; e.mtime = 0
+                e.ino = e.nlink = 1
+                e.mode = mode
+                e.uid = e.gid = 0
+                e.mtime = 0
                 e.devmajor = e.devminor = e.rdevmajor = e.rdevminor = 0
-                e.name = name; e.data = data
+                e.name = name
+                e.data = data
                 return e
             seen = set()
             for path in sorted(tree.rglob("*"), key=lambda q: (len(q.parts), str(q))):
@@ -242,7 +247,8 @@ def main(argv):
                 for i in range(1, len(parts)):
                     d = "/".join(parts[:i])
                     if d not in seen:
-                        seen.add(d); new_mods.append(mk(d, 0o040755))
+                        seen.add(d)
+                        new_mods.append(mk(d, 0o040755))
                 if path.is_file():
                     new_mods.append(mk(rel, 0o100644, path.read_bytes()))
             keep_names = {e.name for e in new_mods}
