@@ -76,12 +76,18 @@ priority=90
 (names or `{"name": ..., "repo": ..., "when_installed": true}`). `codecs` replaces the image's FFmpeg libraries with Packman's full
 builds and adds x264, x265 and GStreamer codec plugins ([multimedia](multimedia-and-fonts.md)).
 
+## When a refresh fails
+
+Every failed job is written to the log with its reason: `journalctl -u foundationd -b | grep failed`. A repository definition may name `fallback_baseurl=` (an https address, ignored by zypp): when the main address answers 404, for example a mirror behind the newest snapshot, foundation asks that server instead. The shipped openSUSE repository uses `downloadcontent.opensuse.org`. Signatures are checked the same way whichever server answers.
+
 ## Common messages
 
 | Message | Meaning |
 | --- | --- |
 | "the package list of X has not been downloaded yet" | run `foundation repo refresh` |
 | "not signed by the repository's key" / "does not match the checksum" | wrong or tampered data; nothing was used |
+| "X does not have this file yet (HTTP 404)" | a mirror is behind a new snapshot. `foundationd` already tried again (three more times, with pauses, each possibly on another mirror); run the command again later |
+| "there is no repository at X" | the address has no `repodata/repomd.xml`. Give the folder that contains `repodata/`; `$basearch` in an address is written out for this computer (Tailscale: `https://pkgs.tailscale.com/stable/opensuse/tumbleweed/$basearch`) |
 | "not found in the enabled repositories" | wrong name, or the repository is off |
 | "the extension could not be merged; the previous state was restored" | merge failed; the old bundle is back |
 | "... use libraries from X; remove that first" | another bundle depends on this one |

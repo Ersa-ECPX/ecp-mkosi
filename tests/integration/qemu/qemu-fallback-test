@@ -7,7 +7,7 @@ falls back to the system that worked.
 Steps, each in its own QEMU run (a small program is injected through a systemd credential, as in tests/integration/qemu/qemu-smoke, and
 reports through a second disk; Secure Boot is off):
   1 install   the installer medium (read-only) deploys the system onto a blank disk with `foundation deploy install`
-  2 update    boot the installed disk; `foundation update install --unsigned --force` (developer mode is turned on first) writes the archive into the spare slot
+  2 update    boot the installed disk; `foundation update install --force` writes the archive into the spare slot (it is signed with the key the image was built with)
               (--force: the default archive is older than the installed system); then the first 8 MiB of the spare slot's
               root partition are overwritten, so the new system cannot mount its root
   3 fallback  boot again and again. A boot that has not reported within --attempt-timeout is killed, which is what a power
@@ -137,7 +137,7 @@ def main():
     print("2. update: install the archive into the spare slot, then break that slot", flush=True)
     script = ("echo RUNNING=$(. /usr/lib/os-release; echo $IMAGE_VERSION); run=$(foundation slot status | sed -n 's/.*Running slot *\\([ab]\\).*/\\1/p'); echo RUNSLOT=$run; "
               "if [ $run = a ]; then sp=b; else sp=a; fi; "
-              f"foundation config set system.developer_mode true; foundation update install {url} --unsigned --yes --force; echo UPDATE-RC=$?; "
+              f"foundation update install {url} --yes --force; echo UPDATE-RC=$?; "
               "foundation slot status; dev=$(lsblk -nrpo NAME,PARTLABEL | awk -v l=ecp-root-$sp '$2==l{print $1}'); echo BREAK=$dev; "
               "dd if=/dev/urandom of=$dev bs=1M count=8 oflag=direct conv=notrunc status=none; echo BROKEN-RC=$?; ls /boot/EFI/Linux")
     done, text, _ = run_vm("update", work, [(disk, False)], "vdb", script, 900)

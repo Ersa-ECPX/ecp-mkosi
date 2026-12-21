@@ -9,18 +9,19 @@ sidebar and page take turns. Deck holds no policy: every action is a `foundation
 
 | Group | Page | Does | Calls |
 | --- | --- | --- | --- |
-| | Overview | running version, whether this start was confirmed good, system facts, Deck and `foundationd` versions | `Boot.GetBootState`, `Manager.GetSystemInfo`, `GetStatus`, `Version` |
-| Account | Ersa ID | profile, sign in and out ([identity](identity.md)) | the configuration, the provider |
-| Software | Updates | check, install newest, install from a file (signed or, on request, unsigned), restart, automatic-update switches | `Updates.*`, `Config` |
-| | Bundles and Extensions | installed bundles, ready-made bundles (notice first), single RPMs as extensions after a compatibility report | `Compat.*` |
-| | Repositories | list, enable, disable, refresh, add (shows the key fingerprint first), remove; find a package and add it to a bundle | `Repos.*` |
-| | Application Sources | Flatpak sources: list, enable, disable, add (shows the key fingerprint first), remove | `Apps.ListRemotes`, `InspectRemote`, `AddRemote`, `SetRemoteEnabled`, `RemoveRemote` |
-| | Base Packages | searchable read-only list of the image's packages | `Manager.ListBasePackages` |
+| | Ersa ID (the card at the top) | the person's picture and name (or "Sign in"); opens the profile page, sign in and out ([identity](identity.md)) | the configuration, the provider |
+| | Overview | running version, whether this start was confirmed good, system facts, Deck and `foundationd` versions. Seven taps on the version turn developer options on | `Boot.GetBootState`, `Manager.GetSystemInfo`, `GetStatus`, `Version`, `Config.Set` |
+| Software | Updates | check, install newest, restart, automatic-update switches; **Advanced** opens a list with Install from a file (always signature-checked) | `Updates.*`, `Config` |
+| | Bundles | installed bundles, ready-made bundles (notice first), single RPMs as extensions after a compatibility report | `Compat.*` |
+| | Repos | package repositories (list, enable, disable, refresh, add with the key fingerprint shown first, remove; find a package), Flatpak application sources, and **Base packages**, a searchable read-only list that opens in a dialog | `Repos.*`, `Apps.*Remote*`, `Manager.ListBasePackages` |
 | System | Boot Slots | both slots, boot the other once or always, empty a standby slot, restart | `Boot.*` |
-| | Appearance | boot splash light or dark | `Boot.GetSplash`, `SetSplash` |
-| | Remote Access | SSH on or off, authorized keys (key sign-in only) | `Remote.*` |
-| | Advanced | every registered setting, typed from the schema | `Config.*` |
+| | Encryption | whether the disk is encrypted and how it unlocks | `Manager.GetEncryptionStatus` |
+| | Advanced | remote access (SSH on or off, authorized keys, key sign-in only) | `Remote.*`, `Config.*` |
 | History | Activity | what the system did on request, with each job's log | `Manager.ListJobs`, `Job.Logs` |
+| Developer | Developer Options | only while developer mode is on: the switch to turn it off, the update ring, the Ersa ID provider and client, device reporting, default applications | `Config.*` |
+
+The boot splash follows the desktop's light or dark style by itself (`foundation-splash-sync`), so Deck has no page for it. The update
+source's address (`ota.url`) is changed on the command line only (`foundation config set ota.url …`).
 
 Update-found notifications come from `foundation-update-notify` (a user unit), not Deck. Not in Deck: Flatpak applications
 (a store such as Bazaar, see [applications](applications.md)), network, display, users and desktop appearance (GNOME Settings).

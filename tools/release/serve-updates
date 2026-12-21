@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Serve update archives on the local network, as a stand-in for the Ersa updater (updates.ersa.dev) while testing.
+
+    tools/release/make-update-archive 1.0.3 --device pc-x86-64          # writes dist/update/ecp_1.0.3-pc-x86-64.tar.zst
+    tools/release/serve-updates                                          # serves the newest archive in dist/update on port 8080
+    foundation config set ota.url http://<this computer>:8080            # on the machine that should update (CLI only)
+    foundation update check && foundation update install
+
+The machine asks `<url>/<ring>/latest/<arch>` and gets {"version", "file", "size", "sha256", "arch"}; every ring gets the same
+answer. foundation takes plain http only from a private network, and it checks the archive's signature itself, so this server
+decides nothing about trust: an archive signed by a key the machine does not trust is refused there.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import socket
+import sys
+import tomllib
+from http import HTTPStatus
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+NAME = re.compile(r"ecp_(?P<version>[0-9][0-9A-Za-z.+~-]*?)-(?P<device>[A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)*)\.tar\.zst")
+
+
+def version_key(version):
+    return tuple(int(part) for part in re.findall(r"\d+", version))
+
+
+def device_arch(device):
+    """The architecture a device's updates are for, from its device.toml (rpm_arch)."""
+    with open(os.path.join(ROOT, "devices", device, "device.toml"), "rb") as handle:
+        return tomllib.load(handle)["build"]["rpm_arch"]
+
+
+def newest(directory, device):
+    found = []
+    for name in os.listdir(directory):
+        match = NAME.fullmatch(name)
+        if match and match["device"] == device:
+            found.append((version_key(match["version"]), match["version"], name))
+    if not found:
+        raise SystemExit(f"no ecp_<version>-{device}.tar.zst in {directory} (make one with tools/release/make-update-archive)")
+    _key, version, name = max(found)
+    return version, name
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def local_addresses():
+    found = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            found.add(info[4][0])
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 9))              # no packet is sent; it only selects the outgoing interface
+            found.add(probe.getsockname()[0])
+    except OSError:
+        pass
+    return sorted(a for a in found if not a.startswith("127."))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--device", default="pc-x86-64", help="the device whose archive to serve (default pc-x86-64)")
+    parser.add_argument("--dir", default=os.path.join(ROOT, "dist", "update"), help="where the archives are")
+    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--bind", default="0.0.0.0", help="the address to listen on (default: every interface)")
+    args = parser.parse_args(argv)
+
+    directory = os.path.abspath(args.dir)
+    arch = device_arch(args.device)
+    version, name = newest(directory, args.device)
+    path = os.path.join(directory, name)
+    print(f"hashing {name} ...", file=sys.stderr)
+    feed = json.dumps({"version": version, "file": name, "size": os.path.getsize(path), "sha256": sha256(path), "arch": arch}).encode()
+
+    class Handler(SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=directory, **k)
+
+        def do_GET(self):
+            if re.fullmatch(r"/[A-Za-z0-9_.-]+/latest/" + re.escape(arch), self.path.split("?")[0]):
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(feed)))
+                self.end_headers()
+                self.wfile.write(feed)
+            elif re.fullmatch(r"(/[A-Za-z0-9_.-]+/latest)?/" + re.escape(name), self.path.split("?")[0]):
+                self.path = "/" + name                       # foundation asks for the file next to the feed: /<ring>/latest/<file>
+                super().do_GET()
+            else:
+                self.send_error(HTTPStatus.NOT_FOUND, "no_release")
+
+        def do_HEAD(self):
+            self.send_error(HTTPStatus.METHOD_NOT_ALLOWED)
+
+        def log_message(self, fmt, *a):
+            print(f"{self.address_string()} {fmt % a}", file=sys.stderr)
+
+    server = ThreadingHTTPServer((args.bind, args.port), Handler)
+    print(f"serving version {version} ({arch}) from {directory}", file=sys.stderr)
+    for address in local_addresses():
+        print(f"  foundation config set ota.url http://{address}:{args.port}", file=sys.stderr)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

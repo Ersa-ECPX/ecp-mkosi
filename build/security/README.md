@@ -22,7 +22,7 @@ What the keys do:
 - `scripts/build` links `secure-boot/` to the chosen directory, so mkosi signs with it. It puts the selected update key's public half
   into the image at `/usr/share/foundation/keys/ersa-image-selected.asc`, so the image trusts archives signed with its build key.
 - `tools/release/make-update-archive` always signs the update with the chosen update key. So an update built
-  here installs on a system built here without `--unsigned` or developer mode.
+  here installs on a system built here.
 - Test-signed images boot with Secure Boot off, or after enrolling `testkeys/secure-boot/ersa-secure-boot.cer`.
 - `scripts/release` refuses the test keys. Never trust them on a real machine.
 

@@ -97,7 +97,7 @@ tools/release/make-update-archive 1.0.4 --device pc-x86-64   # signed with the s
 ECP_SIGN_KEY=<key id> tools/release/make-update-archive 1.0.4 --device pc-x86-64   # use your own GPG key
 ```
 
-The archive builder fails if it cannot sign. The updater also refuses an unsigned archive unless developer mode is enabled; our build tools do not produce one. See [Updates](../features/updates.md).
+The archive builder fails if it cannot sign, and `foundation` refuses an archive that is not signed by a trusted key. There is no option to skip that check. See [Updates](../features/updates.md).
 
 ## What is tested
 

@@ -18,7 +18,7 @@ Settings have a schema; a wrong type or disallowed value is refused. Layers, las
 | `ota.ring` | `stable` | which release stream to follow: any ring name the update source offers (lowercase letters, digits, `-`) |
 | `ota.auto_check` | true | `foundation-autoupdate.timer` checks about 10 minutes after start and every 6 hours (random delay); a new version is announced |
 | `ota.auto_update` | false | the same service also downloads and installs the update (active at the next restart); needs `ota.auto_check` and the administrator's password to set |
-| `system.developer_mode` | false | allows an update without a signature (`foundation update install --unsigned`, Deck's "Install without checking the signature"); shown in `foundation status`; needs the administrator's password |
+| `system.developer_mode` | false | shows Developer Options in Deck (seven taps on the version in Overview, or this setting); shown in `foundation status`; needs the administrator's password. It does not relax any check: updates are always signature-checked |
 | `apps.default_apps` | `io.github.kolunmi.Bazaar` | Flatpak ids (space-separated) installed once when first online; empty for none ([applications](applications.md)) |
 
 See [updates](updates.md) for how the update keys are used.

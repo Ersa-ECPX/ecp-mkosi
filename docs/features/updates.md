@@ -5,7 +5,7 @@ An update replaces the whole system image. `foundation update install` writes it
 ## Install
 
 ```
-foundation update install FILE-or-URL [--unsigned] [--force] [--slot b]
+foundation update install FILE-or-URL [--force] [--slot b]
 foundation update status                 # an update is waiting for a restart
 foundation reboot                        # the next boot tries the new slot
 foundation slot boot a --once            # go back
@@ -15,7 +15,7 @@ In order, and nothing is written until every entry has been checked (name, type,
 
 1. The archive holds exactly `manifest.json` (first), `manifest.json.sig`, `uki.efi`, `root.erofs`, `verity.img`. The signed
    manifest names the version, architecture, root hash and the size and SHA-256 of the big files. A valid GPG signature by a
-   trusted image key is required. ECP's archive builder always signs. The updater's `--unsigned` developer option skips verification only when developer mode is on (`foundation config set system.developer_mode true`).
+   trusted image key is required.
 2. The spare slot is emptied, the image and hash tree are written and read back against the manifest, the partitions are named
    by the root hash, and the signed kernel image is copied unchanged, last, with three boot tries.
 3. Bundles (compat extensions) are rebuilt for the new image; failures are reported and retried after the restart.
@@ -57,6 +57,17 @@ tools/dev/serve-update dist/update 8000            # QEMU guest: http://10.0.2.2
 key). The system trusts a key whose public half is in `/usr/share/foundation/keys/` or `/etc/foundation/keys/`; one is
 committed (`foundation/data/keys/ersa-image-*.asc`). Tested: good signature, changed manifest, untrusted, expired and revoked keys,
 garbage signatures, key change. Not tested: verification by an installed system using the key shipped in its image.
+
+## Serving updates on your own network
+
+```
+tools/release/make-update-archive 1.0.3 --device pc-x86-64
+tools/release/serve-updates                       # newest archive in dist/update, port 8080; prints the address
+foundation config set ota.url http://192.168.1.10:8080     # on the machine to update (CLI only)
+foundation update check && foundation update install
+```
+
+Plain `http` is accepted only from a private address (192.168.x.x, 10.x.x.x, 172.16-31.x.x, localhost); a Tailscale `100.x` address is not private in that sense, so use the LAN address. The archive is still checked against the image's trusted keys. Set `ota.url` back to the Ersa updater afterwards.
 
 ## Fallback
 

@@ -57,8 +57,7 @@ ESP 1 GiB, recovery 1 GiB (reserved), root slot a and b (8 GiB EROFS each, each 
 ## Releases
 
 `scripts/release 0.2.0` builds the installer and the update and uploads them to a GitHub release (`--draft`, `--no-build`,
-`--sign`). Images are zstd-compressed and split into `.partNN` files above GitHub's 2 GiB limit. The update archive is registered with the Ersa updater (`bun run publish-release` in `ersa-updater-api`). A release refuses the development Secure Boot key. Releases are pre-releases; install an unsigned
-update with `foundation update install FILE --unsigned` (developer mode must be on). See [updates](docs/features/updates.md), [hosting](docs/ota-hosting.md).
+`--sign`). Images are zstd-compressed and split into `.partNN` files above GitHub's 2 GiB limit. The update archive is registered with the Ersa updater (`bun run publish-release` in `ersa-updater-api`). A release refuses the development Secure Boot key. Releases are pre-releases. Every update is checked against the image signing keys; there is no way to install one without that check. See [updates](docs/features/updates.md), [hosting](docs/ota-hosting.md).
 
 ## Tests
 

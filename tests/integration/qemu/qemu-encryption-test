@@ -319,7 +319,7 @@ def main():
                 done, text, log = run_vm(
                     "d-update", work, [(disk_a, False)], "vdb",
                     "echo RUNNING=$(. /usr/lib/os-release; echo $IMAGE_VERSION); "
-                    f"foundation config set system.developer_mode true; foundation update install {url} --unsigned --yes --force; "
+                    f"foundation update install {url} --yes --force; "
                     "echo UPDATE-RC=$?; ls /boot/EFI/Linux", args.boot_timeout * 4, tpm=tpm_a)
                 original = (re.search(r"RUNNING=(\S+)", text) or [None, "?"])[1]
                 check("the update was installed into the spare slot", done and "UPDATE-RC=0" in text and "is ready" in text, "see d-update.result")

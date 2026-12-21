@@ -38,8 +38,7 @@ clean. Jobs take locks (`extensions`, `repos`, a disk, ...); colliding operation
 - Polkit is checked before anything starts.
 - Destructive operations repeat their target as confirmation (a disk path).
 - RPMs are verified against pinned keys, unpacked by a strict reader, never run scripts, and are labelled for SELinux.
-- Installing an update without a signature check (`Updates.InstallLatestUnsigned`, `--unsigned`) is refused unless
-  `system.developer_mode` is on.
+- An update is always checked against the trusted image signing keys. There is no option to skip it.
 
 ## Where things are
 

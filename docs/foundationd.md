@@ -76,8 +76,7 @@ never travel as D-Bus strings: files and passwords cross as file descriptors or 
 `foundationd` writes updates itself (`backends/updates.py`); `systemd-sysupdate` was dropped because slots are named by their
 dm-verity root hash, not by label. An update is written only to the spare slot with its kernel image, named for boot counting.
 The new entry is booted once (one-shot) and is made the default only after a good boot; failed boots fall back to the old slot.
-The same root image cannot go into two slots, because the hash names the partitions. Unsigned installs
-(`Updates.InstallLatestUnsigned`, `foundation update install --unsigned`) are refused unless `system.developer_mode` is on. See
+The same root image cannot go into two slots, because the hash names the partitions. Every update is signature-checked; nothing skips it. See
 [updates](features/updates.md) and [boot and slots](features/boot-and-slots.md).
 
 ## Configuration and state
