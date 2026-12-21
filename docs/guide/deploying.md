@@ -33,7 +33,7 @@ sequenceDiagram
   P->>T: remove the medium, reboot into GNOME Initial Setup
 ```
 
-The medium is built with `scripts/build x86-64 --profile installer` (or downloaded from a [release](releasing.md)). It carries the
+The medium is built with `scripts/build pc-x86-64 --profile installer` (or downloaded from a [release](releasing.md)). It carries the
 whole system as its **payload**, the same archive `foundation update install` takes, so an install and an update can never disagree
 about what a version is.
 
@@ -88,8 +88,10 @@ and reporting their state is in [devices and diagnostics](../devices-and-telemet
 ```
 tests/integration/qemu/qemu-try install      # boot the newest installer medium with a blank 40 GiB disk
 tests/integration/qemu/qemu-try boot         # boot the installed disk
-tests/integration/qemu/qemu-try reset        # erase the disk and the firmware variables
+tests/integration/qemu/qemu-try reset        # erase the disk, the TPM and the firmware variables
 ```
+
+The virtual machine has a TPM 2.0 (swtpm) that is kept between `install` and `boot`, so an encrypted data volume the installer seals to it opens on the next start. It also has the host CPU under KVM, GL graphics and PipeWire sound; `QEMU_TRY_SECUREBOOT=1`, `QEMU_TRY_TPM=0`, `QEMU_TRY_GL=0`, `QEMU_TRY_MEM`, `QEMU_TRY_SMP` and `QEMU_TRY_AUDIO=none` change that (see the script's header). Tested: QEMU starts with the TPM device and the host CPU. Not tested with an image in the window: the guest's view of the TPM, GL graphics, sound and Secure Boot.
 
 The guest reaches the host at `10.0.2.2`; `tools/dev/serve-update` serves an update to it ([OTA test](../ota-test.md)). The raw disk image
 (`out/<device>/image/ecp_<version>.raw`) boots directly in QEMU; `tools/dev/install-raw --erase IMAGE /dev/DISK` writes one to a real disk,

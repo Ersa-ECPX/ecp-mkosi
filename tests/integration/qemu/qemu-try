@@ -1,42 +1,92 @@
 #!/bin/sh
-# Try the system by hand in QEMU: a window, a blank disk, the installer medium or the installed disk.
+# Try the system by hand in QEMU: a window, a blank disk, the installer medium or the installed disk, with a TPM 2.0.
 #
 #   tests/integration/qemu/qemu-try install [INSTALLER.raw]   boot the installer medium (read-only) with the blank disk attached
 #   tests/integration/qemu/qemu-try boot                      boot the installed disk
-#   tests/integration/qemu/qemu-try reset                     erase the disk and the firmware variables
+#   tests/integration/qemu/qemu-try reset                     erase the disk, the TPM and the firmware variables
 #
-# Files live in out/qemu/qemu-try/ (disk.raw is sparse, 40 GiB; vars.fd is the firmware's memory, which holds the boot
-# choice). The installer's own disk is opened with snapshot=on, so it is never changed. The guest reaches the host at 10.0.2.2.
+# Files live in out/qemu/qemu-try/: disk.raw (sparse, 40 GiB), vars.fd (the firmware's memory: the boot choice, Secure Boot keys) and
+# tpm/ (the software TPM's state). The TPM is kept between `install` and `boot`, so what the installer seals to it (an encrypted data
+# volume) opens on the next boot; `reset` makes a new one. The installer's own disk is opened with snapshot=on, so it is never changed.
+# The guest reaches the host at 10.0.2.2.
+#
+# What the virtual machine is: q35, the host CPU under KVM (emulated "max" without it), a TPM 2.0 (swtpm, CRB interface, SHA-256 and
+# SHA-384 banks), UEFI firmware, virtio for disk, network, random numbers, memory balloon and sound, a GL-accelerated virtio GPU, xHCI USB.
+#
+# Environment (all optional):
+#   QEMU_TRY_MEM=8192        memory in MiB            QEMU_TRY_SMP=N         processors (default: the host's, at most 8)
+#   QEMU_TRY_TPM=0           no TPM                   QEMU_TRY_GL=0          no GPU acceleration
+#   QEMU_TRY_SECUREBOOT=1    Secure Boot firmware (systemd-boot enrols our key on the first start; the variables file must be new: reset)
+#   QEMU_TRY_AUDIO=none      no sound (default: PipeWire when the host runs it)
+#   QEMU_TRY_DISPLAY=none    no window; the serial console is on this terminal (for a quick check over ssh)
 set -eu
 here="$(cd "$(dirname "$0")/../../.." && pwd)"
 dir="$here/out/qemu/qemu-try"
-code=/usr/share/edk2/x64/OVMF_CODE.4m.fd
-vars_template=/usr/share/edk2/x64/OVMF_VARS.4m.fd
-mkdir -p "$dir"
-[ -e "$dir/disk.raw" ] || truncate -s 40G "$dir/disk.raw"
-[ -e "$dir/vars.fd" ] || cp "$vars_template" "$dir/vars.fd"
+firmware=/usr/share/edk2/x64
+vars_template="$firmware/OVMF_VARS.4m.fd"
+code="$firmware/OVMF_CODE.4m.fd"
+machine="q35"
+if [ "${QEMU_TRY_SECUREBOOT:-0}" = 1 ]; then code="$firmware/OVMF_CODE.secboot.4m.fd"; machine="q35,smm=on"; fi
 
 accel=""; cpu=max
 if [ -w /dev/kvm ]; then accel=",accel=kvm"; cpu=host; fi
+smp="${QEMU_TRY_SMP:-$(nproc)}"; [ "$smp" -le 8 ] || smp=8
+
+fresh() {
+  mkdir -p "$dir"
+  [ -e "$dir/disk.raw" ] || truncate -s 40G "$dir/disk.raw"
+  [ -e "$dir/vars.fd" ] || cp "$vars_template" "$dir/vars.fd"
+}
+
+# The TPM: a software TPM 2.0 whose state stays in $dir/tpm. swtpm exits when QEMU does (--terminate).
+tpm_args() {
+  [ "${QEMU_TRY_TPM:-1}" = 0 ] && return 0
+  command -v swtpm >/dev/null && command -v swtpm_setup >/dev/null || { echo "qemu-try: swtpm is not installed; starting without a TPM (QEMU_TRY_TPM=0 hides this)" >&2; return 0; }
+  if [ ! -e "$dir/tpm/tpm2-00.permall" ]; then
+    rm -rf "$dir/tpm"; mkdir -p "$dir/tpm"
+    swtpm_setup --tpm2 --tpmstate "$dir/tpm" --createek --pcr-banks sha256,sha384 --display >/dev/null
+  fi
+  rm -f "$dir/tpm.sock"
+  swtpm socket --tpm2 --tpmstate "dir=$dir/tpm" --ctrl "type=unixio,path=$dir/tpm.sock" --flags not-need-init,startup-clear --terminate --daemon
+  i=0; while [ ! -S "$dir/tpm.sock" ]; do i=$((i + 1)); [ "$i" -lt 100 ] || { echo "qemu-try: swtpm did not start" >&2; exit 1; }; sleep 0.05; done
+  echo "-chardev socket,id=chrtpm,path=$dir/tpm.sock -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-crb,tpmdev=tpm0"
+}
+
+audio_args() {
+  case "${QEMU_TRY_AUDIO:-auto}" in
+    none) return 0 ;;
+    auto) [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/pipewire-0" ] || return 0 ;;
+  esac
+  echo "-audiodev pipewire,id=snd0 -device virtio-sound-pci,audiodev=snd0"
+}
 
 run() {
-  exec qemu-system-x86_64 -machine "q35$accel" -cpu "$cpu" -m 6144 -smp 4 \
+  tpm="$(tpm_args)"; audio="$(audio_args)"
+  gpu="-device virtio-vga"; display="-display gtk"
+  if [ "${QEMU_TRY_GL:-1}" != 0 ] && [ -e /dev/dri/renderD128 ]; then gpu="-device virtio-vga-gl"; display="-display gtk,gl=on"; fi
+  if [ "${QEMU_TRY_DISPLAY:-}" = none ]; then gpu="-device virtio-vga"; display="-display none -serial mon:stdio"; fi
+  # shellcheck disable=SC2086   # the helpers print whole option lists
+  exec qemu-system-x86_64 -machine "$machine$accel" -cpu "$cpu" -m "${QEMU_TRY_MEM:-8192}" -smp "$smp" \
     -drive if=pflash,format=raw,readonly=on,file="$code" -drive if=pflash,format=raw,file="$dir/vars.fd" \
-    "$@" \
-    -nic user -device virtio-rng-pci -device virtio-vga -display gtk -device qemu-xhci -device usb-tablet
+    $tpm "$@" \
+    -nic user,model=virtio-net-pci -device virtio-rng-pci -device virtio-balloon-pci,free-page-reporting=on \
+    $audio $gpu $display -device qemu-xhci -device usb-tablet
 }
 
 case "${1:-}" in
   install)
+    fresh
     installer="${2:-$(ls -t "$here"/out/*/image/ecp-installer_*.raw | head -n 1)}"
     echo "installer: $installer" >&2
     run -drive file="$installer",format=raw,if=virtio,cache=unsafe,snapshot=on \
         -drive file="$dir/disk.raw",format=raw,if=virtio,cache=unsafe ;;
   boot)
+    fresh
     run -drive file="$dir/disk.raw",format=raw,if=virtio,cache=unsafe ;;
   reset)
-    rm -f "$dir/disk.raw" "$dir/vars.fd"
-    truncate -s 40G "$dir/disk.raw"; cp "$vars_template" "$dir/vars.fd"
-    echo "erased $dir/disk.raw and $dir/vars.fd" ;;
-  *) sed -n '2,9p' "$0" >&2; exit 2 ;;
+    mkdir -p "$dir"
+    rm -rf "$dir/disk.raw" "$dir/vars.fd" "$dir/tpm" "$dir/tpm.sock"
+    fresh
+    echo "erased the disk, the TPM and the firmware variables in $dir" ;;
+  *) sed -n '2,23p' "$0" >&2; exit 2 ;;
 esac
