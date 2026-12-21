@@ -18,7 +18,7 @@ Turning SSH on:
 - refuses if password login is off and no user has a key;
 - always keeps root login off;
 - opens the firewall only if the default zone does not already allow SSH;
-- checks the settings with `sshd -t` before touching the service and rolls back if the server rejects them.
+- checks the settings with `sshd -t` first and rolls back if the server rejects them.
 
 Changing who may log in needs an administrator (polkit action `org.ersa.foundation.remote`).
 
@@ -28,19 +28,18 @@ foundation writes `/etc/ssh/sshd_config.d/50-foundation.conf`; keys live in each
 is `sshd.service`. `sshd` uses the first value it finds and reads drop-ins in name order, so to override foundation add a file
 that sorts earlier (such as `10-local.conf`).
 
-Keys are written through directory handles that never follow links, because the service works as root in your home directory.
-Plain keys are added; keys with options (`command=`, `from=`) are refused, and shown as "has options" if you added them
-yourself.
+Keys are written through directory handles that never follow links. Plain keys are added; keys with options (`command=`,
+`from=`) are refused, and shown as "has options" if you added them yourself.
 
 ## Limits
 
 - SSH only; no remote desktop.
 - No per-key options, certificates or port change.
-- It cannot see whether a router or cloud firewall blocks the port.
+- It cannot see a router or cloud firewall blocking the port.
 - It manages the local machine only.
 
 See also: [management service](management-service.md), [foundation CLI](foundation-cli.md).
 
 ## Tested
 
-The logic is tested with a fake systemd and firewall and the file handling with real files. Tried once on a virtual machine: turning SSH on, then logging in from the host with a key, worked. Not checked there: that password and root login are refused, that it survives a reboot, the firewall step on a zone that blocks SSH, and the SELinux label of a new `authorized_keys`.
+Logic is tested with a fake systemd and firewall, file handling with real files. In a VM, turning SSH on and logging in with a key worked. Not tested: password and root login refusal, survival across reboot, the firewall step on a blocking zone, the SELinux label of a new `authorized_keys`.

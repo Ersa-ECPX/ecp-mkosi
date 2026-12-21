@@ -2,9 +2,9 @@
 
 ## What it is
 
-`foundation` is the supported way to manage the system from a terminal: boot slots, installing the system, updates, packages
-and extensions, applications, settings. It is only a client of `foundationd` ([management service](management-service.md)): it
-holds no policy and runs no other tool's command line. The graphical client is [Deck](deck.md).
+`foundation` is the supported terminal interface for boot slots, installing the system, updates, packages and extensions,
+applications and settings. It is only a client of `foundationd` ([management service](management-service.md)) and holds no
+policy. The graphical client is [Deck](deck.md).
 
 ## Commands
 
@@ -39,15 +39,15 @@ foundation config set ota.ring testing
 
 ![foundation status](../images/terminal-status.webp)
 
-*`foundation status` captured in QEMU from the installer image, so it shows the live medium: one slot, no UEFI boot selection.*
+*`foundation status` captured in QEMU from the installer image (live medium: one slot, no UEFI boot selection).*
 
 ## Habits shared by every command
 
 - `--json` on anything that prints data.
-- A question before a change; `--yes` skips it. Installing to a disk needs the disk path typed back (`--yes` skips the prompt,
-  but the daemon still requires the path as confirmation).
-- Long operations are jobs: the command follows steps and progress. `--no-wait` returns the job at once (follow it with
-  `foundation job show N`). Ctrl-C asks the service to cancel; after the point of no return the job finishes in the background.
+- A question before a change; `--yes` skips it. Installing to a disk needs the disk path typed back (`--yes` skips the prompt;
+  the daemon still requires the path as confirmation).
+- Long operations are jobs the command follows. `--no-wait` returns the job at once (follow with `foundation job show N`).
+  Ctrl-C asks the service to cancel; after the point of no return the job finishes in the background.
 - Changes need an administrator through polkit; on a text login without a polkit agent use `sudo`. A failed job exits non-zero.
 - `--no-color` and `NO_COLOR` disable colour.
 
@@ -59,9 +59,8 @@ with `ui.py`. The [developer guide](../../foundation/README.md) covers the reque
 ## Limits
 
 - No shell completion is shipped.
-- `foundation update` installs a given update file or the latest from the feed; the whole update flow is only partly tested
-  (see [updates](updates.md)).
+- The whole update flow is only partly tested (see [updates](updates.md)).
 
 ## Tested
 
-Unit tests run each command as a real process against a real `foundationd` on a private bus (fake polkit, logind and boot tools). Slots, deploy and compat were also run by hand in QEMU; not on hardware.
+Unit tests run each command as a real process against a real `foundationd` on a private bus (fake polkit, logind and boot tools). Slots, deploy and compat were also run by hand in QEMU. Not tested on hardware.
