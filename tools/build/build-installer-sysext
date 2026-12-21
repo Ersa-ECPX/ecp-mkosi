@@ -16,7 +16,7 @@ rpm="$(ls -1 mkosi.packages/foundation-installer-*.rpm 2>/dev/null | sort -V | t
 # directories on top of the real ones, so an unlabelled sysext makes /usr unreadable (dbus-broker,
 # logind and GDM were denied). Labels come from the policy's file_contexts, taken from the
 # selinux-policy-targeted package in mkosi's package cache (or ECP_FILE_CONTEXTS).
-work_dir="${ECP_WORK_DIR:-/tmp/ecp-work}"
+work_dir="${ECP_WORK_DIR:-$(scripts/charon var build.work_dir)}"
 policy_rpm="$(find "$work_dir/cache" -name 'selinux-policy-targeted-*.rpm' 2>/dev/null | sort -V | tail -n 1 || true)"
 for tool in rpm2cpio cpio mkfs.erofs python3; do
   command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 1; }

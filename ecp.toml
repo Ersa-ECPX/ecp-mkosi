@@ -1,0 +1,44 @@
+# The platform's own defaults, in one place. Edit this file; nothing else holds these values.
+#
+# Charon reads it when it renders a build: [distribution], [platform], [locale] and [build] become mkosi settings
+# (out/<device>/config/mkosi.conf.d/00-ecp.conf), and [foundation] becomes the image defaults of foundation's configuration
+# (/usr/lib/foundation/defaults.d/10-ecp.conf in the image: the layer below an administrator's own settings, so
+# `foundation config set` still wins). The build scripts read single values with `scripts/charon var KEY`.
+# Anything that differs per device (architecture, kernel command line, sizes, boot method) is in devices/<device>/device.toml, not here.
+
+[release]
+version = "1.0.1"                # the image version: ecp_<version>..., os-release VERSION_ID; `--image-version` overrides it for one run
+
+[platform]
+id = "ecp"                       # mkosi ImageId, in file names and kernel image names (code only; people read "Ersa Compute Platform")
+
+[distribution]
+name = "opensuse"                # the base the images are built from (mkosi Distribution=)
+release = "tumbleweed"
+tools_name = "opensuse"          # the tools tree that installs the image uses the target's own package manager (see mkosi.conf)
+tools_release = "tumbleweed"
+
+[locale]
+language = "en_US.UTF-8"         # without one the system runs in the C locale and Initial Setup preselects "Unspecified"
+keymap = "us"
+
+[build]
+mkosi_version = "27.1"           # the exact mkosi a build must run with
+work_dir = "/tmp/ecp-work"       # mkosi's scratch space and caches (environment: ECP_WORK_DIR)
+min_free_gib = 15                # a build warns below this much free space in work_dir
+rpm_container = "registry.opensuse.org/opensuse/tumbleweed:latest"   # where the compiled RPMs are built (environment: ECP_BUILD_IMAGE)
+
+# Defaults for foundation's configuration keys (`foundation config describe KEY`). Names are checked against foundation's schema.
+[foundation]
+"ota.url" = "https://updates.ersa.dev/api/ota"
+"ota.ring" = "stable"
+"ota.auto_check" = true
+"ota.auto_update" = false
+"apps.default_apps" = "io.github.kolunmi.Bazaar"
+"identity.enabled" = true
+"identity.issuer" = "https://id.ersa.dev"
+"identity.client_id" = "prism_l5bUeHzyXLJ4EnhRqnwMXg"
+"identity.scopes" = "openid profile email offline_access devices:read devices:write"
+"devices.enabled" = true
+"devices.url" = "https://id.ersa.dev"
+"devices.sync_hostname" = true

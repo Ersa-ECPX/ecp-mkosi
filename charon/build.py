@@ -1,6 +1,5 @@
 """Build preparation and mkosi invocation."""
 import os
-import re
 import shlex
 import shutil
 import subprocess
@@ -9,6 +8,7 @@ import tomllib
 from pathlib import Path
 
 from .device import ROOT, Device, all_devices
+from . import ecp
 from .dependencies import ensure as ensure_dependencies
 from .packages import layers, render as package_files
 from .registry import CharonError
@@ -75,15 +75,18 @@ def write_generated(dev, files):
 
 
 def image_version(args, root):
-    match = re.search(r"^ImageVersion=(.*)$", (root / "mkosi.conf").read_text(), re.M)
-    if not match:
-        raise CharonError("mkosi.conf has no ImageVersion")
-    version = match[1]
+    """--image-version if given, else [release] version of ecp.toml (the only place the image version is written down)."""
     for i, arg in enumerate(args):
         if arg.startswith("--image-version="):
             version = arg.partition("=")[2]
-        elif arg == "--image-version" and i + 1 < len(args):
+            break
+        if arg == "--image-version" and i + 1 < len(args):
             version = args[i + 1]
+            break
+    else:
+        return ecp.load(root).get("release.version")
+    if not ecp.VERSION_FORMAT.match(version):
+        raise CharonError(f"{version!r} is not a usable image version (letters, digits and . _ + ~ -)")
     return version
 
 
@@ -97,7 +100,7 @@ def command(dev, args, base, files=None, env=None, euid=None):
     # files generated from device.toml (for example the boot counter), last so that they win
     if any(rel.startswith("mkosi.extra/") for rel in files or {}):
         includes.append(f"--extra-tree={base / 'mkosi.extra'}")
-    work = Path(env.get("ECP_WORK_DIR", "/tmp/ecp-work"))
+    work = Path(env.get("ECP_WORK_DIR", ecp.load(dev.root).get("build.work_dir")))
     run = [] if euid == 0 or env.get("ECP_NO_SUDO") == "1" else ["sudo", "env", f"PATH={env.get('PATH', '')}",
                                                                          f"TMPDIR={work / 'tmp'}", f"XDG_CACHE_HOME={work / 'cache'}"]
     return run + ["mkosi", f"--architecture={dev.get('arch', str)}", *includes,
@@ -201,8 +204,9 @@ def build(target, args, dry_run=False):
     if not shutil.which("mkosi"):
         raise CharonError("mkosi is required; see README.md")
     version = subprocess.run(["mkosi", "--version"], capture_output=True, text=True).stdout.splitlines()
-    if not version or version[0] != "mkosi 27.1":
-        raise CharonError(f"expected mkosi 27.1; found {version[0] if version else 'mkosi unavailable'}")
+    wanted = ecp.load(dev.root).get("build.mkosi_version")
+    if not version or version[0] != f"mkosi {wanted}":
+        raise CharonError(f"expected mkosi {wanted}; found {version[0] if version else 'mkosi unavailable'}")
     profile = profile_name(args)
     progress(f"Building {dev.codename} ({profile}, version {image_version(args, dev.root)})")
     progress("Checking device layout")
@@ -221,11 +225,12 @@ def build(target, args, dry_run=False):
     prepare(dev)
     progress("Selecting signing keys")
     subprocess.run([str(dev.root / "tools/keys/use-security-keys")], cwd=dev.root, check=True)
-    work = Path(os.environ.get("ECP_WORK_DIR", "/tmp/ecp-work"))
+    defaults = ecp.load(dev.root)
+    work = Path(os.environ.get("ECP_WORK_DIR", defaults.get("build.work_dir")))
     for name in ("tmp", "cache"):
         (work / name).mkdir(parents=True, exist_ok=True)
     free_gib = shutil.disk_usage(work).free // (1 << 30)
-    if free_gib < 15:
+    if free_gib < defaults.get("build.min_free_gib"):
         print(f"warning: only {free_gib} GiB free in {work}; the build may run out of space (set ECP_WORK_DIR)", file=sys.stderr)
     env = dict(os.environ, TMPDIR=str(work / "tmp"), XDG_CACHE_HOME=str(work / "cache"))
     if profile_installer(args):

@@ -1,7 +1,7 @@
 """Boot methods: what mkosi must do so the device's boot loader can start the image."""
-import re
 from dataclasses import dataclass, field
 
+from .. import ecp
 from ..registry import CharonError, registry
 
 KEY = "%D/secure-boot/ersa-secure-boot.key"
@@ -22,13 +22,11 @@ class Boot:
 class Uefi:
     def settings(self, dev):
         tries, secure, tpm = dev.get("boot.tries", int), dev.get("boot.secure_boot", bool), dev.get("security.tpm", str)
-        image_id = re.search(r"^ImageId=(\S+)", (dev.root / "mkosi.conf").read_text(), re.M)
-        if not image_id:
-            raise CharonError("mkosi.conf has no ImageId=")
+        image_id = ecp.load(dev.root).get("platform.id")
         if tries < 1:
             raise CharonError("boot.tries must be a positive integer")
         b = Boot(content=["Bootable=yes", "Bootloader=systemd-boot", "UnifiedKernelImages=unsigned",
-                          f"UnifiedKernelImageFormat={image_id[1]}_%v+{tries}"],
+                          f"UnifiedKernelImageFormat={image_id}_%v+{tries}"],
                  split=["uki", "partitions"], installer_split=["uki"],
                  # kernel-install's initial boot counter: the same number as in the kernel image's name above
                  extra={"etc/kernel/tries": f"{tries}\n"})

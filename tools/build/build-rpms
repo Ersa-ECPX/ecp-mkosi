@@ -8,11 +8,11 @@
 # and `%global cross 1` (build on the host's platform, for packages that cross-compile, such as the kernel).
 # --device builds for [build] container_platform of that device (e.g. linux/arm64 under qemu-user) and puts the RPMs in
 # mkosi.packages.d/DEVICE, which only that device's images read; without it they go to mkosi.packages/.
-# Environment: ECP_BUILD_IMAGE (container image), ECP_NOCHECK=1 (rpmbuild --nocheck), ECP_RPM_OUT=DIR (output directory).
+# Environment: ECP_BUILD_IMAGE (container image; default: ecp.toml [build] rpm_container), ECP_NOCHECK=1 (rpmbuild --nocheck), ECP_RPM_OUT=DIR (output directory).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-image="${ECP_BUILD_IMAGE:-registry.opensuse.org/opensuse/tumbleweed:latest}"
+image="${ECP_BUILD_IMAGE:-$(scripts/charon var build.rpm_container)}"
 command -v podman >/dev/null || { echo 'podman is required' >&2; exit 1; }
 command -v rpmspec >/dev/null || { echo 'rpmspec is required (it reads the specs)' >&2; exit 1; }
 device=

@@ -26,6 +26,7 @@ dtb = "qcom/sdm450-xiaomi-rosy.dtb"      # from the kernel package
 second_stage_package = "lk2nd-msm8953"   # flashed to `boot`, not installed in the image
 header_version = 0
 slotted_boot = false
+kernel_image_format = "arm64-image"   # how the memory the kernel needs is read from its image (charon/bundle.py KERNEL_IMAGE_FORMATS)
 ram_window_bytes = 52428800      # lk2nd's boot memory (lk2nd/boot/rules.mk): kernel + device tree + initramfs must fit
 dtb_budget_bytes = 2097152       # room reserved for the device tree in lk2nd's boot window
 partition_bytes = 67108864       # `boot`: only lk2nd goes there

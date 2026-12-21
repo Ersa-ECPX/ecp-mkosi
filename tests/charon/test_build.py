@@ -18,6 +18,12 @@ class Build(unittest.TestCase):
         self.assertEqual(image_version(["--image-version", "2.3"], ROOT), "2.3")
         self.assertEqual(image_version(["--image-version=2.4"], ROOT), "2.4")
 
+    def test_the_version_comes_from_ecp_toml_unless_one_is_given(self):
+        self.assertRegex(image_version([], ROOT), r"^\d+\.\d+")
+        self.assertEqual(image_version(["--image-version", "9.9"], ROOT), "9.9")
+        with self.assertRaises(CharonError):
+            image_version(["--image-version=not a version"], ROOT)
+
     def test_rendered_route_contains_old_effective_settings(self):
         for name in all_devices():
             with self.subTest(device=name):

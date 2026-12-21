@@ -26,6 +26,17 @@ class ScaffoldTest(unittest.TestCase):
         self.assertRegex(text, r'method = "lk2nd"\s+# ')
         self.assertTrue((dst / "packages.toml").is_file())
 
+    def test_the_container_platform_is_learned_from_existing_devices(self):
+        known = self.tmp / "devices" / "known"
+        known.mkdir()
+        (known / "device.toml").write_text('[build]\nrpm_arch = "riscv64"\ncontainer_platform = "linux/riscv64"\n')
+        self.assertEqual(scaffold.known_platforms(), {"riscv64": "linux/riscv64"})
+        text = (scaffold.scaffold("acme-riscv", rpm_arch="riscv64") / "device.toml").read_text()
+        self.assertIn('container_platform = "linux/riscv64"', text)
+        # an architecture no device uses yet is left for the author to fill in, not guessed
+        text = (scaffold.scaffold("acme-other", rpm_arch="s390x") / "device.toml").read_text()
+        self.assertIn('container_platform = ""', text)
+
     def test_refuses_bad_names_and_existing_devices(self):
         with self.assertRaises(CharonError):
             scaffold.scaffold("Bad_Name")

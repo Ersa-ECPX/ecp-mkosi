@@ -34,7 +34,7 @@ done
 
 # Same location scripts/build uses. Only its tmp/ and cache/ subdirectories are removed, so a
 # custom ECP_WORK_DIR can never cause the directory itself (or anything else in it) to be deleted.
-work="${ECP_WORK_DIR:-/tmp/ecp-work}"
+work="${ECP_WORK_DIR:-$(scripts/charon var build.work_dir)}"
 case "$work" in
   ''|/|"$HOME"|"$HOME"/) echo "refusing unsafe ECP_WORK_DIR: '$work'" >&2; exit 2 ;;
 esac

@@ -1,4 +1,5 @@
 """Render a device's mkosi fragments (mkosi.conf.d/*, sandbox, repart files) from device.toml through its providers."""
+from . import ecp
 from .providers import load
 from .registry import CharonError
 
@@ -37,7 +38,11 @@ def render(dev):
     if boot.validation:
         out += ["", "[Validation]"] + boot.validation
 
-    files = {"mkosi.conf.d/00-device.conf": header + "\n".join(out) + "\n",
+    settings = ecp.load(dev.root)
+    ecp_header = "# Generated from ecp.toml by charon. Do not edit.\n"
+    files = {"mkosi.conf.d/00-ecp.conf": ecp_header + ecp.mkosi_fragment(settings),
+             "mkosi.extra/usr/lib/foundation/defaults.d/10-ecp.conf": ecp_header + ecp.foundation_defaults(settings),
+             "mkosi.conf.d/00-device.conf": header + "\n".join(out) + "\n",
              "mkosi.sandbox/etc/zypp/zypp.conf": header + f"[main]\narch = {rpm_arch}\n",
              "mkosi.conf.d/10-profile-root.conf": header + "# The update payload profile also writes the root hash\n[Match]\nProfiles=root\n\n"
              f"[Output]\nOutputDirectory=%D/out/{dev.codename}/root\nSplitArtifacts=\nSplitArtifacts=" + ",".join(boot.split + ["roothash"]) + "\n"}

@@ -1,11 +1,24 @@
 """Start a new device: copy devices/_template/ to devices/CODENAME/ with the identity filled in. Nothing else is guessed."""
 import re
 import shutil
+import tomllib
 
 from .device import ROOT
 from .registry import CharonError
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def known_platforms():
+    """{RPM architecture: podman platform} as the existing devices spell them, so a new device copies a value that is already in use."""
+    found = {}
+    for manifest in sorted((ROOT / "devices").glob("*/device.toml")):
+        if manifest.parent.name.startswith("_"):
+            continue
+        build = tomllib.loads(manifest.read_text()).get("build", {})
+        if build.get("rpm_arch") and build.get("container_platform"):
+            found.setdefault(build["rpm_arch"], build["container_platform"])
+    return found
 
 
 def set_values(text, values):
@@ -47,7 +60,7 @@ def scaffold(codename, name=None, arch=None, variant=None, boot=None, layout=Non
     if platforms:
         values[("software", "platforms")] = "[" + ", ".join(quote(x) for x in platforms) + "]"
     if rpm_arch:   # podman's platform for compiled packages follows the RPM architecture
-        values[("build", "container_platform")] = quote({"x86_64": "linux/amd64", "aarch64": "linux/arm64"}.get(rpm_arch, ""))
+        values[("build", "container_platform")] = quote(known_platforms().get(rpm_arch, ""))
     if boot or layout or delivery:   # a typo fails here, not at `charon plan`
         from .providers import load
         from .registry import registry
@@ -113,7 +126,8 @@ def guided(ask_fn=input, say=print, dev_root=None):
          "delivery": ask("How an image gets onto it", c["delivery"], ask_fn=ask_fn, say=say),
          "tpm": ask("TPM", c["tpm"], "none", ask_fn=ask_fn, say=say)}
     if c["platforms"]:
-        say(f"Platforms in software/platform/ (general to specific); leave empty for none.")
+        say("Platforms in software/platform/ (general to specific); leave empty for none.")
         r["platforms"] = [p for p in ask("Platforms", c["platforms"], "", many=True, ask_fn=ask_fn, say=say) if p]
-    r["rpm_arch"] = ask("RPM architecture of its packages (x86_64, aarch64)", ask_fn=ask_fn, say=say)
+    known = sorted(known_platforms())
+    r["rpm_arch"] = ask("RPM architecture of its packages" + (f" (in use: {', '.join(known)})" if known else ""), ask_fn=ask_fn, say=say)
     return r

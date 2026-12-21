@@ -16,6 +16,14 @@ def cmd_providers(a):
         print(f"{kind:8} ({registry.kinds[kind].selector}): {', '.join(sorted(found))}")
 
 
+def cmd_var(a):
+    from . import ecp
+    value = ecp.load(ROOT).get(a.key)
+    if isinstance(value, dict):
+        raise CharonError(f"{a.key} is a table; name one key of it")
+    print(str(value).lower() if isinstance(value, bool) else value)
+
+
 def cmd_dependencies(a):
     from .dependencies import ensure
     ensure(ROOT, update=os.environ.get("ECP_UPDATE") == "1")
@@ -128,7 +136,7 @@ DESCRIPTION = "charon builds Ersa Compute Platform images. Every platform-specif
 
 EPILOG = """environment:
   ECP_DEVICE          the device `build ARCH` uses for an architecture (default: the device with default_for_arch)
-  ECP_WORK_DIR        mkosi's scratch space and caches (default /tmp/ecp-work; a build needs about 15 GiB)
+  ECP_WORK_DIR        mkosi's scratch space and caches (default: ecp.toml [build] work_dir; a build warns below min_free_gib)
   ECP_NO_SUDO=1       run mkosi as you instead of through sudo (SELinux labelling needs root)
   ECP_SECURITY_DIR    the Secure Boot and image signing keys (default: the public test keys)
   ECP_REQUIRE_SB_KEY=1  a release: refuse the test keys
@@ -141,6 +149,9 @@ COMMANDS = {
     "providers": ("list the providers of every kind",
                   "Prints each provider kind, the device.toml field that selects it, and the providers it knows.",
                   ["charon providers"]),
+    "var": ("print one value of ecp.toml",
+            "Prints a value of the platform defaults, for scripts: `charon var build.work_dir`, `charon var release.version`.",
+            ["charon var release.version", "charon var build.work_dir"]),
     "dependencies": ("clone missing source repositories",
                      "Reads ersa.dependencies and clones repositories that are missing from their declared paths. Existing checkouts\n"
                      "are left alone; ECP_UPDATE=1 fast-forwards them. Builds run this automatically.",
@@ -234,6 +245,9 @@ def build_parser():
 
     add("providers").set_defaults(fn=cmd_providers)
     add("dependencies").set_defaults(fn=cmd_dependencies)
+    v = add("var")
+    v.add_argument("key", metavar="KEY", help="a dotted key of ecp.toml, for example build.work_dir")
+    v.set_defaults(fn=cmd_var)
     r = add("render")
     r.add_argument("device", metavar="DEVICE", help="a device codename, or 'all'")
     r.set_defaults(fn=cmd_render)
@@ -268,7 +282,7 @@ def build_parser():
     sc.add_argument("codename", metavar="CODENAME", nargs="?", help="the directory name: lowercase letters, digits, hyphens (none: guided setup)")
     sc.add_argument("--guided", action="store_true", help="ask for each value; the default when no CODENAME is given")
     sc.add_argument("--name", help="the device's name as people know it")
-    sc.add_argument("--arch", help="the name of software/ARCH/ (arm64, x86-64)")
+    sc.add_argument("--arch", help="the name of software/ARCH/")
     sc.add_argument("--variant", help="software variant (desktop, mobile, ...)")
     sc.add_argument("--boot", metavar="METHOD", help="boot.method (a boot provider; see `charon providers`)")
     sc.add_argument("--layout", metavar="KIND", help="layout.kind (a layout provider; see `charon providers`)")
