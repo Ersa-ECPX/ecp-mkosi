@@ -10,10 +10,10 @@ const OUT = resolve(import.meta.dirname, "../src/generated");
 const IMAGES = resolve(import.meta.dirname, "../public/images");
 
 export interface Entry { path: string; label?: string }
-export interface Category { title: string; blurb: string; pages: Entry[] }
+export interface Category { title: string; section?: string; blurb: string; pages: Entry[] }
 export interface Heading { id: string; text: string; level: number }
 export interface Page { id: string; title: string; category: string; headings: Heading[]; summary: string; html: string }
-export interface Output { categories: Array<{ title: string; blurb: string; pages: Page[] }> }
+export interface Output { categories: Array<{ title: string; section: string; blurb: string; pages: Page[] }> }
 
 export const pageId = (path: string) => path.replace(/^docs\//, "").replace(/\.md$/, "");
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -25,7 +25,7 @@ export function slug(text: string) {
 
 /** The categories of docs/wiki.json, "Device ports" filled from docs/ports, and an "Other" group for documents it does not list. */
 export function categories(root = ROOT): Category[] {
-  const config = JSON.parse(readFileSync(join(root, "docs/wiki.json"), "utf8")).categories as Array<{ title: string; blurb: string; pages: Array<string | Entry> }>;
+  const config = JSON.parse(readFileSync(join(root, "docs/wiki.json"), "utf8")).categories as Array<{ title: string; section?: string; blurb: string; pages: Array<string | Entry> }>;
   const result: Category[] = config.map((category) => ({ ...category, pages: category.pages.map((entry) => (typeof entry === "string" ? { path: entry } : entry)) }));
   const ports = result.find((category) => category.title === "Device ports");
   if (ports && existsSync(join(root, "docs/ports"))) {
@@ -37,7 +37,7 @@ export function categories(root = ROOT): Category[] {
     if (!existsSync(join(root, dir))) continue;
     for (const name of readdirSync(join(root, dir)).sort()) if (name.endsWith(".md") && !listed.has(`${dir}/${name}`)) other.push({ path: `${dir}/${name}` });
   }
-  if (other.length) result.push({ title: "Other", blurb: "Documents not yet placed in a category.", pages: other });
+  if (other.length) result.push({ title: "Other", section: "Devices", blurb: "Documents not yet placed in a category.", pages: other });
   const missing = result.flatMap((category) => category.pages).filter((entry) => !existsSync(join(root, entry.path)));
   if (missing.length) {
     throw new Error(`docs/wiki.json lists ${missing.map((entry) => entry.path).join(", ")}, which ${missing.length > 1 ? "do" : "does"} not exist` +
@@ -115,7 +115,7 @@ export function build(options: BuildOptions = {}): Output {
       const summary = source.replace(/```[\s\S]*?```/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[`*#|>_-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 400);
       pages.push({ id, title: entry.label ?? (firstTitle.replace(/[`*_]/g, "") || id), category: category.title, headings, summary, html });
     }
-    out.categories.push({ title: category.title, blurb: category.blurb, pages });
+    out.categories.push({ title: category.title, section: category.section ?? "Reference", blurb: category.blurb, pages });
   }
   return out;
 }

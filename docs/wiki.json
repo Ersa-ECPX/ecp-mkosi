@@ -2,6 +2,7 @@
   "categories": [
     {
       "title": "Start",
+      "section": "Overview",
       "blurb": "What the platform is and where to begin.",
       "pages": [
         {
@@ -12,6 +13,7 @@
     },
     {
       "title": "Platform guide",
+      "section": "Guides",
       "blurb": "Building, signing, releasing and deploying the platform, with diagrams.",
       "pages": [
         {
@@ -50,11 +52,13 @@
     },
     {
       "title": "Device ports",
+      "section": "Devices",
       "blurb": "Current state, source revisions, build path and hardware checks for each device.",
       "pages": []
     },
     {
       "title": "Reference",
+      "section": "Devices",
       "blurb": "The build driver and the device manifest.",
       "pages": [
         {
@@ -73,6 +77,7 @@
     },
     {
       "title": "Architecture",
+      "section": "Platform",
       "blurb": "How the system is put together: the boot chain, storage, security labels and updates.",
       "pages": [
         {
@@ -113,6 +118,7 @@
     },
     {
       "title": "Foundation",
+      "section": "Platform",
       "blurb": "The management plane: one service, one command line, and the features built on them.",
       "pages": [
         {
@@ -161,6 +167,7 @@
     },
     {
       "title": "App support",
+      "section": "Platform",
       "blurb": "Getting software onto an immutable system: Flatpak applications, packages from repositories, codecs and fonts.",
       "pages": [
         {
@@ -179,6 +186,7 @@
     },
     {
       "title": "Installer",
+      "section": "Platform",
       "blurb": "Installing the system on a disk: the installer app and the live medium.",
       "pages": [
         {
@@ -201,6 +209,7 @@
     },
     {
       "title": "Desktop and branding",
+      "section": "Platform",
       "blurb": "How the system looks: logos, boot splash, login screen and wallpapers.",
       "pages": [
         {
@@ -215,6 +224,7 @@
     },
     {
       "title": "Build and test",
+      "section": "Guides",
       "blurb": "Building images, running tests, and testing without a screen.",
       "pages": [
         {
@@ -229,6 +239,7 @@
     },
     {
       "title": "Developer guide",
+      "section": "Guides",
       "blurb": "For people changing the code.",
       "pages": [
         {
