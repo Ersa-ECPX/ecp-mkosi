@@ -94,6 +94,7 @@ def cmd_test(a):
 
 def cmd_scaffold(a):
     from .scaffold import guided, scaffold
+    like = a.like
     if a.guided or not a.codename:
         if not sys.stdin.isatty():
             raise CharonError("the guided setup needs a terminal; give CODENAME and the options instead")
@@ -102,11 +103,17 @@ def cmd_scaffold(a):
         except (EOFError, KeyboardInterrupt):
             print("\ncancelled; nothing written", file=sys.stderr)
             return 1
+        like = values.get("like")
         dst = scaffold(**values, force=a.force)
     else:
-        dst = scaffold(a.codename, a.name, a.arch, a.variant, a.boot, a.layout, a.force)
-    print(f"wrote {dst.relative_to(ROOT)}/device.toml and packages.toml (status template)")
-    print(f"next: fill in every value from the device, then `charon plan {a.codename}`; see devices/README.md")
+        dst = scaffold(a.codename, a.name, a.arch, a.variant, a.boot, a.layout, a.force, like=like)
+    if like:
+        print(f"wrote {dst.relative_to(ROOT)}/ as a copy of {like}")
+        print(f"next: change what differs on your hardware in {dst.relative_to(ROOT)}/device.toml (sizes, kernel command line, packages), then\n"
+              f"  scripts/charon plan {dst.name}    checks the numbers\n  scripts/build {dst.name}           builds the image")
+    else:
+        print(f"wrote {dst.relative_to(ROOT)}/device.toml and packages.toml (status template)")
+        print(f"next: fill in every value from the device, then `charon plan {dst.name}`; see devices/README.md")
 
 
 def cmd_resolve(a):
@@ -187,11 +194,12 @@ COMMANDS = {
              "--list shows the suites of every device.",
              ["charon test --list", "charon test pc-x86-64", "charon test pc-x86-64 smoke"]),
     "scaffold": ("create devices/CODENAME/ for a new device",
-                 "Copies devices/_template/ and fills in the identity you give. With no CODENAME (or --guided) it asks for each value, offering\n"
+                 "--like DEVICE copies a device that already builds under a new name (a PC: --like pc-x86-64); change what differs, then plan and build.\n"
+                 "Without it, copies devices/_template/ and fills in the identity you give. With no CODENAME (or --guided) it asks for each value, offering\n"
                  "the providers, architectures, variants and platforms the repository has. Every other value stays at the template's placeholder:\n"
                  "they come from the device (`fastboot getvar all`, the partition table), never from a default. The device stays\n"
                  "status = template until `charon plan` accepts real numbers.",
-                 ["charon scaffold", "charon scaffold xiaomi-example --name \"Xiaomi Example\" --arch arm64 --boot lk2nd --layout android-partitions"]),
+                 ["charon scaffold my-laptop --like pc-x86-64 --name \"My Laptop\"", "charon scaffold", "charon scaffold xiaomi-example --name \"Xiaomi Example\" --arch arm64 --boot lk2nd --layout android-partitions"]),
     "resolve": ("print DEVICE ARCH VARIANT BOOT for a device or architecture",
                 "A target is a device codename, or an architecture, which means the device with default_for_arch (or ECP_DEVICE).",
                 ["charon resolve x86-64"]),
@@ -286,6 +294,7 @@ def build_parser():
     sc.add_argument("--variant", help="software variant (desktop, mobile, ...)")
     sc.add_argument("--boot", metavar="METHOD", help="boot.method (a boot provider; see `charon providers`)")
     sc.add_argument("--layout", metavar="KIND", help="layout.kind (a layout provider; see `charon providers`)")
+    sc.add_argument("--like", metavar="DEVICE", help="start from a copy of a device that already builds (the easy way: pc-x86-64 for a PC)")
     sc.add_argument("--force", action="store_true", help="overwrite an existing device.toml and packages.toml")
     sc.set_defaults(fn=cmd_scaffold)
     for name, action in (("resolve", cmd_resolve), ("prepare", cmd_prepare), ("includes", cmd_includes)):

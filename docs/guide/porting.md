@@ -57,14 +57,24 @@ firmware source (mainline, postmarketOS, the vendor). For a UEFI machine you nee
 
 ### 2. Scaffold
 
+**A PC, or anything close to an existing device: copy it.** This is the easy way; the copy builds as it is.
+
+```
+scripts/charon scaffold my-laptop --like pc-x86-64 --name "My Laptop"
+scripts/charon plan my-laptop        # checks the numbers
+scripts/build my-laptop              # builds the image
+```
+
+`--like DEVICE` copies a device that already builds (its manifest, package list and own files) under a new name, as `status = "planned"`, with every `[validated]` check false and without being the default of its architecture. Then change only what differs on your hardware: the disk sizes under `[storage.gpt]`, the kernel command line (`console=`), the firmware packages in `packages.toml`.
+
+**A new kind of device:** start from the empty template.
+
 ```
 scripts/charon scaffold                          # asks for the identity; offers the providers the repository has
 scripts/charon scaffold xiaomi-example --name "Xiaomi Example" --arch arm64 --boot lk2nd --layout android-partitions
 ```
 
-This copies `devices/_template/` to `devices/<codename>/`, filling in only the identity. Everything else stays at the template's
-placeholder and the device stays `status = "template"`; `scripts/charon plan` refuses it until it is filled in. For `layout.kind =
-"gpt-repart"` also add the five sizes under `[storage.gpt]`, as in `devices/pc-x86-64/device.toml`.
+This copies `devices/_template/` to `devices/<codename>/`, filling in the identity and, from the existing devices, the RPM architecture and container platform of `--arch`. Everything else stays at the template's placeholder and the device stays `status = "template"`; `scripts/charon plan` refuses it until it is filled in. For `layout.kind = "gpt-repart"` also add the five sizes under `[storage.gpt]`, as in `devices/pc-x86-64/device.toml`.
 
 ### Port status page
 

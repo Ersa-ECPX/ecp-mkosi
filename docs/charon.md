@@ -25,7 +25,7 @@ A provider is registered with `@registry.provides(kind, name)`. `Device.provider
 | `charon packages DEVICE` | Render layered package fragments under the same tree. |
 | `charon plan DEVICE [--json]` | Validate the manifest and plan the layout without writing a disk. |
 | `charon build DEVICE\|ARCH [--dry-run] [mkosi args]` | Resolve the target, render files, prepare packages and keys, then invoke mkosi. Dry run prints the file list and final command without running preparation. |
-| `charon scaffold CODENAME [--name N --arch A --boot M --layout K]` | Create `devices/CODENAME/` from `devices/_template/` with the identity filled in. |
+| `charon scaffold CODENAME [--like DEVICE] [--name N --arch A --boot M --layout K]` | Create `devices/CODENAME/`: a copy of a device that builds (`--like pc-x86-64`), or the empty template with the identity filled in. |
 | `charon deliver DEVICE [--debug] [--output DIR]` | Prepare a fastboot or UUU flash bundle, or identify a raw disk image. Never writes a device. |
 | `charon test --list` | List available suites by device. |
 | `charon test DEVICE [SUITE]` | List that device's suites, or run the named QEMU script. Some scripts require their own inputs and report their usage if omitted. |

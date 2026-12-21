@@ -21,6 +21,35 @@ def known_platforms():
     return found
 
 
+def clone(source, codename, name, force=False):
+    """A new device that starts as a copy of one that builds: its manifest, package list and own files, under a new identity.
+    Not a default of any kind: the copy says what the source says, so check every value that differs on your hardware."""
+    src, dst = ROOT / "devices" / source, ROOT / "devices" / codename
+    if not (src / "device.toml").is_file() or source.startswith("_"):
+        raise CharonError(f"--like {source}: there is no such device (see `ls devices/`)")
+    if dst.exists() and not force:
+        raise CharonError(f"devices/{codename} exists (--force overwrites it)")
+    shutil.copytree(src, dst, dirs_exist_ok=True, ignore=shutil.ignore_patterns("NOTES.md"))
+    text = (dst / "device.toml").read_text()
+    # the copy is a different machine: it is not the default of its architecture and none of its hardware checks are done
+    text = re.sub(r"^(#[^\n]*\n)?default_for_arch\s*=.*\n", "", text, flags=re.M)
+    text = re.sub(r"^(\[validated\][^\[]*)", lambda m: re.sub(r"= true", "= false", m[1]), text, flags=re.M)
+    text = set_values(text, {("", "codename"): quote(codename), ("", "name"): quote(name or codename), ("", "status"): quote("planned")})
+    (dst / "device.toml").write_text(text)
+    return dst
+
+
+def known_arches():
+    """{software architecture: RPM architecture} as the existing devices pair them."""
+    found = {}
+    for manifest in sorted((ROOT / "devices").glob("*/device.toml")):
+        if not manifest.parent.name.startswith("_"):
+            data = tomllib.loads(manifest.read_text())
+            if data.get("arch") and data.get("build", {}).get("rpm_arch"):
+                found.setdefault(data["arch"], data["build"]["rpm_arch"])
+    return found
+
+
 def set_values(text, values):
     """Replace `key = ...` inside [section] for each ("section", "key") of values, keeping the line's comment."""
     section, done = "", set()
@@ -45,9 +74,11 @@ def quote(s):
 
 
 def scaffold(codename, name=None, arch=None, variant=None, boot=None, layout=None, force=False, kernel_source=None, delivery=None,
-             tpm=None, platforms=None, rpm_arch=None):
+             tpm=None, platforms=None, rpm_arch=None, like=None):
     if not NAME.match(codename):
         raise CharonError("a codename is lowercase letters, digits and hyphens (xiaomi-rosy)")
+    if like:
+        return clone(like, codename, name, force)
     src, dst = ROOT / "devices" / "_template", ROOT / "devices" / codename
     if dst.exists() and not force:
         raise CharonError(f"devices/{codename} exists (--force overwrites device.toml and packages.toml)")
@@ -59,6 +90,10 @@ def scaffold(codename, name=None, arch=None, variant=None, boot=None, layout=Non
             values[key] = quote(val)
     if platforms:
         values[("software", "platforms")] = "[" + ", ".join(quote(x) for x in platforms) + "]"
+    if arch and not rpm_arch:   # the RPM architecture the existing devices of this architecture use
+        rpm_arch = known_arches().get(arch)
+        if rpm_arch:
+            values[("build", "rpm_arch")] = quote(rpm_arch)
     if rpm_arch:   # podman's platform for compiled packages follows the RPM architecture
         values[("build", "container_platform")] = quote(known_platforms().get(rpm_arch, ""))
     if boot or layout or delivery:   # a typo fails here, not at `charon plan`
@@ -109,6 +144,7 @@ def ask(prompt, options=None, default=None, many=False, ask_fn=input, say=print)
 
 def guided(ask_fn=input, say=print, dev_root=None):
     """The questions of `charon scaffold` without arguments. Returns the keyword arguments for scaffold()."""
+    from .device import all_devices
     c = choices(dev_root)
     say("New device. Only its identity is asked; sizes and partitions come from the device itself afterwards.\n")
     while True:
@@ -116,6 +152,10 @@ def guided(ask_fn=input, say=print, dev_root=None):
         if NAME.match(codename):
             break
         say("lowercase letters, digits and hyphens")
+    starts = sorted(n for n in all_devices(dev_root or ROOT))
+    like = ask("Start from a device that already builds? (none: an empty template)", ["none", *starts], "none", ask_fn=ask_fn, say=say) if starts else "none"
+    if like != "none":
+        return {"codename": codename, "name": ask("Name as people know it", ask_fn=ask_fn, say=say), "like": like}
     r = {"codename": codename,
          "name": ask("Name as people know it", ask_fn=ask_fn, say=say),
          "arch": ask("Architecture (the software/ARCH list)", c["arch"] or None, c["arch"][0] if c["arch"] else None, ask_fn=ask_fn, say=say),
