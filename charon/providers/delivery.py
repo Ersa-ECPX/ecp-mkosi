@@ -7,13 +7,12 @@ from ..registry import CharonError, registry
 class Payload:
     """The names of an image's release files, all derived from the device (never written into a script)."""
     arch: str          # the architecture as mkosi names it in output files (device.toml arch), e.g. root-<arch>.raw
-    rpm_arch: str      # the architecture as the running system and the update feed name it (build.rpm_arch)
+    rpm_arch: str      # the architecture as the running system and the update service name it (build.rpm_arch)
     root: str          # mkosi output (root profile): the root filesystem, its dm-verity tree, the kernel image, the root hash
     verity: str
     uki: str
     roothash: str
     archive: str       # the update archive `foundation update install` reads: ecp_<version>-<device>.tar.zst (the model is in the name)
-    feed: str          # the file the update window reads
     installer: str     # the installer medium, as released
     image_dir: str     # where mkosi writes the disk image and the installer medium (relative to the repository)
     root_dir: str      # where it writes the root profile's files
@@ -23,7 +22,7 @@ def payload_names(dev, version):
     arch, rpm = dev.get("arch", str), dev.get("build.rpm_arch", str)
     stem = f"ecp_{version}"
     return Payload(arch=arch, rpm_arch=rpm, root=f"{stem}.root-{arch}.raw", verity=f"{stem}.root-{arch}-verity.raw",
-                   uki=f"{stem}.efi", roothash=f"{stem}.roothash", archive=f"{stem}-{dev.codename}.tar.zst", feed=f"latest-{rpm}.json",
+                   uki=f"{stem}.efi", roothash=f"{stem}.roothash", archive=f"{stem}-{dev.codename}.tar.zst",
                    installer=f"ecp-installer_{version}-{dev.codename}.raw.zst",
                    image_dir=f"out/{dev.codename}/image", root_dir=f"out/{dev.codename}/root")
 
@@ -66,6 +65,6 @@ class DiskImage:
             raise CharonError(f"no disk image in {dev.output_dir('image')}; build one first")
         print(f"disk image: {images[-1]}")
         if writer == "raw":
-            print("Write it to the intended disk using scripts/install-raw --erase IMAGE /dev/DISK after checking the target.")
+            print("Write it to the intended disk using tools/dev/install-raw --erase IMAGE /dev/DISK after checking the target.")
         else:
             raise CharonError(f"delivery.writer {writer!r} is not supported")
