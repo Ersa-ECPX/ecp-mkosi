@@ -40,6 +40,15 @@ packages = [
 ]
 
 [[group]]
+name = "online-accounts"
+source = "tumbleweed"
+why = "Online Accounts: the service that stores and signs in to accounts (gnome-online-accounts) and the Online Accounts page of Settings (gnome-control-center-goa). The libraries, the Files backend, Calendar, Contacts and the sign-in web view were already in the image, but without these two nothing could create an account and Settings had no such page."
+packages = [
+  "gnome-online-accounts",
+  "gnome-control-center-goa",
+]
+
+[[group]]
 name = "laptop-hardware"
 source = "tumbleweed"
 why = "What a laptop has and a desktop tower does not: fingerprint readers (fprintd and its PAM module for the login and unlock prompts), firmware updates (fwupd and its UEFI capsule loader, with the Firmware app, gnome-firmware) and the Device Security page of Settings, screen rotation and ambient light sensors (iio-sensor-proxy), and the integrated/discrete GPU switch (switcheroo-control, for \"launch using the discrete GPU\"). The first boot of the installed system had none of them: no fingerprint reader was offered and Device Security listed no devices."

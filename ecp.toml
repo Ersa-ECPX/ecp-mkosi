@@ -7,7 +7,7 @@
 # Anything that differs per device (architecture, kernel command line, sizes, boot method) is in devices/<device>/device.toml, not here.
 
 [release]
-version = "1.0.3"                # the image version: ecp_<version>..., os-release VERSION_ID; `--image-version` overrides it for one run
+version = "1.0.4"                # the image version: ecp_<version>..., os-release VERSION_ID; `--image-version` overrides it for one run
 
 [platform]
 id = "ecp"                       # mkosi ImageId, in file names and kernel image names (code only; people read "Ersa Compute Platform")
