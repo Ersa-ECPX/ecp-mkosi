@@ -81,14 +81,10 @@ group = "firmware"
 why = "ALSA use-case configuration: the speaker, headphone and microphone routing that SOF audio devices need"
 
 # Built from Ersa-ECPX/packages by tools/build/build-rpms. Only PC devices carry them; other platforms do not need them.
+# The dialer (dev.ersa.Dialer) is not here: it is a Flatpak from the Ersa application source, installed by foundation-default-apps
+# (apps.default_apps in ecp.toml). It talks to ersa-bluetoothd over the session bus.
 [[package]]
 name = "ersa-bluetooth"
 source = "ecp"
 group = "service"
 why = "ersa-bluetoothd: BlueZ D-Bus bridge (AVRCP, HFP, PBAP, Apple ANCS notifications)"
-
-[[package]]
-name = "ersa-dialer"
-source = "ecp"
-group = "service"
-why = "Phone dialer for GNOME, a client of ersa-bluetooth"

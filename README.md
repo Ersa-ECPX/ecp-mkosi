@@ -86,6 +86,7 @@ boot stack, so there is no Anaconda path.
 `foundation` is the command line of the platform and `foundationd` the D-Bus service behind it (Python, GLib/GDBus, polkit); see
 [foundation/README.md](https://github.com/Ersa-ECPX/foundation/blob/main/README.md) and [docs/foundationd.md](docs/foundationd.md).
 The package list is `mkosi.conf` and `mkosi.conf.d/`. Applications are Flatpaks (`foundation apps install`); other RPMs are system
-extensions (`foundation compat install`). `ersa-bluetooth` and `ersa-dialer` (calls from the desktop through a paired phone) are
-built in a Tumbleweed container by `tools/build/build-rpms`; no pairing or call flow has been tested against a real phone and
+extensions (`foundation compat install`). `ersa-bluetooth` (the Bluetooth bridge for calls from the desktop through a paired phone) is
+built in a Tumbleweed container by `tools/build/build-rpms`; the dialer, `dev.ersa.Dialer`, is a Flatpak from the Ersa application source,
+installed once the computer is first online. No pairing or call flow has been tested against a real phone and
 `ersa-bluetooth` has no license file yet.

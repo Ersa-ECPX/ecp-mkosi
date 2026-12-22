@@ -1,0 +1,7 @@
+# An application source (Flatpak repository) the image adds for the default applications that come from it (foundation-default-apps:
+# `ersa:dev.ersa.Dialer` in apps.default_apps). The signing key is pinned here, in the image: the address below is only where the files are.
+# Published by https://github.com/Ersa-ECPX/flatpak-repo (its repo.toml names the address); key fingerprint DC41F7FD F01ED9A9 28461EE4 9C3C8421 EF2E1159.
+name = "ersa"
+title = "Ersa Compute Platform apps"
+url = "https://ersa-ecpx.github.io/flatpak-repo/repo/"
+key = "ersa.asc"

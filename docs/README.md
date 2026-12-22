@@ -35,7 +35,7 @@ designed to.
 [configuration](features/configuration.md) · [deploy](features/deploy.md) · [system extensions](features/system-extensions.md) ·
 [remote access](features/remote-access.md) · designs: [foundationd](foundationd.md), [provisioning](provisioning.md), [devices and diagnostics](devices-and-telemetry.md)
 
-**Identity:** [sign in with Ersa ID](features/identity.md) · [link a computer to your account](features/devices.md)
+**Identity:** [sign in with Ersa ID](features/identity.md) · [link a computer to your account](features/devices.md) · [hardware features](features/hardware-features.md) · [hardware features](features/hardware-features.md)
 
 **Software:** [applications](features/applications.md) · [repositories and bundles](features/repositories-and-bundles.md) ·
 [multimedia and fonts](features/multimedia-and-fonts.md)

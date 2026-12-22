@@ -19,7 +19,7 @@ Settings have a schema; a wrong type or disallowed value is refused. Layers, las
 | `ota.auto_check` | true | `foundation-autoupdate.timer` checks about 10 minutes after start and every 6 hours (random delay); a new version is announced |
 | `ota.auto_update` | false | the same service also downloads and installs the update (active at the next restart); needs `ota.auto_check` and the administrator's password to set |
 | `system.developer_mode` | false | shows Developer Options in Deck (seven taps on the version in Overview, or this setting); shown in `foundation status`; needs the administrator's password. It does not relax any check: updates are always signature-checked |
-| `apps.default_apps` | `io.github.kolunmi.Bazaar` | Flatpak ids (space-separated) installed once when first online; empty for none ([applications](applications.md)) |
+| `apps.default_apps` | `io.github.kolunmi.Bazaar ersa:dev.ersa.Dialer?bluetooth` | Flatpak ids (space-separated) installed once when first online; `source:id` installs from that application source, a bare id from Flathub, `...?feature` only where the computer has that [feature](hardware-features.md); empty for none ([applications](applications.md)) |
 
 See [updates](updates.md) for how the update keys are used.
 

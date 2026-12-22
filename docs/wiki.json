@@ -135,6 +135,10 @@
           "label": "Devices"
         },
         {
+          "path": "docs/features/hardware-features.md",
+          "label": "Hardware features"
+        },
+        {
           "path": "docs/features/deploy.md",
           "label": "Deploy (install to a disk)"
         },
