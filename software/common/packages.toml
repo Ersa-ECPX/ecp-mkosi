@@ -185,9 +185,10 @@ packages = [
 [[group]]
 name = "diagnostics"
 source = "tumbleweed"
-why = "Looking at what the system is doing: ps, top, free, uptime, pgrep, pkill, vmstat, watch (procps); killall, pstree, fuser (psmisc); btop; lsof, strace; lsusb and lspci (usbutils, pciutils), to name the hardware in a bug report or when a device is missing."
+why = "Looking at what the system is doing: ps, top, free, pgrep, pkill, vmstat, watch (procps); uptime, who, users, pinky (coreutils-systemd: Tumbleweed does not put uptime in procps, so the image had no uptime and no who); killall, pstree, fuser (psmisc); btop; lsof, strace; lsusb and lspci (usbutils, pciutils), to name the hardware in a bug report or when a device is missing."
 packages = [
   "procps",
+  "coreutils-systemd",
   "psmisc",
   "btop",
   "lsof",
